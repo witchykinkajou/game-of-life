@@ -24,6 +24,10 @@ On Rob's iPhone, launched from the home screen like an app. **390px is the main 
 
 Empty (first run, nothing added yet: say what to do next), the 3-active cap reached, long titles (wrap, never overflow), and an error from the server (one plain sentence, and the tap can be retried; a page that fails to load shows a "Try again" link, because the home-screen app has no reload button).
 
+## Level states
+
+A level's state always shows as its word: Locked, Available, Active, Shelved or Done. The word sits in a small pill whose shape changes with the state: filled for Active, outlined in the accent colour for Available, dashed for Shelved, a faint outline for Done, and no outline for Locked. Colour may add to the word, never replace it. No state is red or struck through (principle 4). A level's target is labelled "Target:", so it never reads as progress.
+
 ## Forms
 
 - Every control has a visible label. Optional fields say "(optional)".
@@ -31,7 +35,7 @@ Empty (first run, nothing added yet: say what to do next), the 3-active cap reac
 - Enter saves: the save button is the form's first submit button.
 - Every page links home: the app has no back button.
 - Numbers use a text field with `inputmode="numeric"`, so the iPhone shows the number pad and the server does the checking.
-- **Reading:** "from an area" means the area's name on `/` links straight to its add-branch form (B-149). There's no separate area page until the tree view.
+- **Reading:** "from an area" means from the area's page, `/areas/<slug>`, which lists its branches and ends with an "Add a branch" button (B-152). Until B-150 replaces the home screen, an area's name on `/` still links straight to its add-branch form.
 
 ## Look
 

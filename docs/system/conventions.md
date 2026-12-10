@@ -21,7 +21,9 @@
 - `test/game/no-streaks.test.ts` reads `src/` and `migrations/` as raw text: `streak` and `consecutive`, in any case, may not appear there, comments included.
 - `test/routes/`: routes against local D1 with migrations applied, a fresh database per test file.
 - `test/db/`: queries against local D1. Storage is fresh per test file, not per test: a test that changes the schema or breaks the data goes in its own file.
-- `e2e/`: Playwright at 390px and 1280px (projects `390` and `1280`) for every screen and flow an issue names. It starts its own `wrangler dev` on port 8799 with its own D1 state in `.wrangler/e2e`, wiped and migrated each run. Report screenshots: `REPORT_SHOTS=docs/night-shift/reports/YYYY-MM-DD pnpm e2e` saves `<ISSUE>-<state>-<390|1280>-<light|dark>.png` through `e2e/shots.ts`. The gate never sets `REPORT_SHOTS`, so it never writes into `docs/`.
+- `e2e/`: Playwright at 390px and 1280px (projects `390` and `1280`, sizes in `e2e/env.ts`) for every screen and flow an issue names. It starts its own `wrangler dev` on port `E2E_PORT` (default 8799, checked in `e2e/env.ts`) with its own D1 state in `.wrangler/e2e`, wiped and migrated each run. When two worktrees run the gate at once, each sets its own port: `E2E_PORT=8798 scripts/check.sh`. Report screenshots: `REPORT_SHOTS=docs/night-shift/reports/YYYY-MM-DD pnpm e2e` saves `<ISSUE>-<state>-<390|1280>-<light|dark>.png` (the page's width, in any project) through `e2e/shots.ts`. The gate never sets `REPORT_SHOTS`, so it never writes into `docs/`.
+- `e2e/*.first.spec.ts`: a spec that needs the empty database. The `first` project runs it before `390` and `1280`, which depend on it, so if it fails they don't run. It sets each width itself with `test.use(widths["390"])` and `test.use(widths["1280"])` from `e2e/env.ts`, runs serially, and leaves the database as it found it.
+- Rows no route can make yet (a level's state) come from `e2e/fixtures/<name>.sql`, loaded with `wrangler d1 execute DB --local --persist-to .wrangler/e2e --file ...` (never `--remote`). Every row has `created_at` `2000-01-01T00:00:00.000Z`, and `<name>-cleanup.sql` deletes exactly those rows in `afterAll`. Once a route can make a row, the spec uses the route. Vitest fixtures save through `src/db/` and set states with SQL (`test/tree-fixtures.ts`).
 - Never skip a test, never loosen a check. A flaky test goes in TODO.md with its name and error.
 
 ## Commands
@@ -33,7 +35,7 @@ pnpm check              # typecheck, lint, test, e2e (scripts/check.sh adds the 
 pnpm typecheck          # wrangler types, then tsc on all three tsconfigs
 pnpm lint               # eslint, no warnings allowed
 pnpm test               # vitest in the Workers runtime
-pnpm e2e                # Playwright, its own wrangler dev on port 8799
+pnpm e2e                # Playwright, its own wrangler dev on port E2E_PORT (default 8799)
 pnpm db:migrate:local   # apply migrations/ to the local dev database
 pnpm cf:typegen         # wrangler types, after any wrangler.jsonc change
 pnpm cf:deploy          # Rob only, never the night shift
