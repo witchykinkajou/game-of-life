@@ -14,6 +14,8 @@ pnpm dev
 
 `pnpm db:migrate:local` lists the new migrations and asks to continue: press Enter. With nothing new it says `No migrations to apply!`.
 
+Local data lives in `.wrangler/state` and survives restarts. Branches can't be edited or deleted in the app yet. To start over, stop `pnpm dev`, then run `rm -rf .wrangler/state && pnpm db:migrate:local`.
+
 To read every test name for one part of the app: `pnpm test test/game --reporter=verbose` (use the folder the issue names). Plain `pnpm test` lists only file names when more than one file runs.
 
 Open http://localhost:8787. The first `pnpm install` also downloads Playwright's Chromium (a few minutes, once). `scripts/check.sh` ends with `== gate passed`.

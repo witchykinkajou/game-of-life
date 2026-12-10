@@ -13,6 +13,8 @@ The app holds the most personal data Rob has: faith, marriage, children, health 
 
 ## Access (once the sign-in issue lands)
 
+Until the sign-in issue lands, every route is open, including the POSTs that store branches, goals and trackers, so the app is not deployed before then.
+
 - Every page and every API route needs a signed-in session or, for the Shortcut endpoints only, the Shortcut token. Unauthenticated requests get 401 (API) or the sign-in page (pages). Fails closed.
 - The sign-in passphrase and the Shortcut token are Worker secrets. Compare them in constant time. Never log them, echo them or put them in a URL.
 - The session cookie is `HttpOnly`, `Secure`, `SameSite=Lax`, signed, and long-lived (the app lives on the home screen).

@@ -6,6 +6,7 @@
 
 - `strict: true`, plus `noUncheckedIndexedAccess`. No `any`, no `as` casts that hide a type, no `@ts-ignore` or `@ts-expect-error`, no `eslint-disable`. Each one is an automatic CHANGES in review.
 - Validate input at the boundary (request bodies, form posts, query strings) with a schema, and pass typed values inward.
+- Form posts are read with `c.req.parseBody()` with no type argument and no annotation on the result: its generic is an unchecked cast that lint can't see. Each field is narrowed with `typeof value === "string"`. Field names never end in `[]` or contain `.`, which Hono turns into arrays and objects. Numbers must match `^\d+$` and be safe integers.
 - Errors at boundaries (D1, request parsing) return typed results or a clear HTTP status. No silent catches.
 - In `src/game/`, anything Rob can cause (starting a fourth node, finishing a locked one, a target that can't be met) returns a typed refusal with a reason and a message. Input only a bug can produce (a malformed date, an invalid target, negative XP) throws a `RangeError`. Routes check first, with `checkTarget` and `isLocalDate`, so bad input gives a clear status, never the 500 page.
 - Small functions with plain names. Comments only where the why isn't obvious.

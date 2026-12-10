@@ -82,8 +82,16 @@ section:first-of-type h2 {
 }
 
 .areas li {
+  min-height: 2.75rem;
+}
+
+/* The whole row is the tap target. */
+.areas a {
+  display: block;
   padding: 0.75rem 1rem;
   min-height: 2.75rem;
+  color: var(--text);
+  text-decoration: none;
 }
 
 .areas li + li {
@@ -108,8 +116,195 @@ a {
   text-decoration: none;
 }
 
+.button.secondary {
+  background: transparent;
+  color: var(--accent);
+  border: 2px solid var(--accent);
+}
+
+button.button {
+  font: inherit;
+  font-weight: 600;
+  border: 0;
+  cursor: pointer;
+}
+
+button.button.secondary {
+  border: 2px solid var(--accent);
+}
+
 .button:focus-visible,
-a:focus-visible {
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* Top of every page but home: the app has no back button. */
+.top {
+  margin: 0 0 0.5rem;
+}
+
+.home-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.subtitle {
+  color: var(--muted);
+  margin: -1rem 0 1.5rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* Forms (ui.md § Forms) */
+.field {
+  margin: 0 0 1rem;
+}
+
+.field label {
+  display: block;
+  font-weight: 600;
+  margin: 0 0 0.25rem;
+}
+
+input,
+select {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  width: 100%;
+  max-width: 100%;
+}
+
+input[aria-invalid="true"],
+select[aria-invalid="true"] {
+  border: 2px solid var(--text);
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  margin: -0.5rem 0 1rem;
+}
+
+/* Errors in the normal text colour, never red (ui.md principle 4). */
+.error {
+  font-weight: 600;
+  margin: 0.25rem 0 0;
+}
+
+.error-summary {
+  font-weight: 600;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--accent);
+  background: var(--surface);
+  border-radius: 0.5rem;
+}
+
+.error-summary a {
+  color: var(--text);
+}
+
+fieldset.level {
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem 0.25rem;
+  min-width: 0;
+}
+
+fieldset.level legend {
+  font-weight: 600;
+  padding: 0 0.25rem;
+}
+
+.target {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+}
+
+/* How many, Counted and Days sit on one line at 390px. */
+.field-small {
+  flex: 1 1 4.25rem;
+  min-width: 0;
+}
+
+.target .field-small:nth-child(2) {
+  flex-basis: 6.5rem;
+}
+
+.target label {
+  white-space: nowrap;
+}
+
+.target-errors .error:last-child {
+  margin-bottom: 1rem;
+}
+
+.target .field {
+  margin-bottom: 0.5rem;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 1.5rem 0 0;
+}
+
+/* The branch page */
+.levels {
+  list-style: none;
+  margin: 1.5rem 0 0;
+  padding: 0;
+}
+
+.level-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+  margin: 0 0 0.75rem;
+}
+
+.level-card p {
+  margin: 0.25rem 0;
+}
+
+.level-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.level-head h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.0625rem;
+  min-width: 0;
+}
+
+.state {
+  flex: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.state-available .state {
+  color: var(--accent);
 }

@@ -24,6 +24,15 @@ On Rob's iPhone, launched from the home screen like an app. **390px is the main 
 
 Empty (first run, nothing added yet: say what to do next), the 3-active cap reached, long titles (wrap, never overflow), and an error from the server (one plain sentence, and the tap can be retried; a page that fails to load shows a "Try again" link, because the home-screen app has no reload button).
 
+## Forms
+
+- Every control has a visible label. Optional fields say "(optional)".
+- Errors come from the server, next to the field, in the normal text colour. A page with errors opens with one sentence linking to the first. The form has `novalidate`, so there are no browser pop-ups.
+- Enter saves: the save button is the form's first submit button.
+- Every page links home: the app has no back button.
+- Numbers use a text field with `inputmode="numeric"`, so the iPhone shows the number pad and the server does the checking.
+- **Reading:** "from an area" means the area's name on `/` links straight to its add-branch form (B-149). There's no separate area page until the tree view.
+
 ## Look
 
 System font stack. One accent colour. Light and dark follow the phone's setting (`prefers-color-scheme`). Safe-area padding for the iPhone notch and home bar (`env(safe-area-inset-*)`), and `viewport-fit=cover`. Error pages use the same layout as every other page. Status bar style is `default`, with `theme-color` set for light and dark.

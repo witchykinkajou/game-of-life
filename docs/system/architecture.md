@@ -42,6 +42,8 @@ Rules:
 
 - **Game logic is pure.** Everything in [game-rules.md](game-rules.md) is decided in `src/game/` by functions that take plain data and return plain data. Routes load data, call `src/game/`, and save the result. That's what makes the invariants testable without a database.
 - **One way into the database.** Only `src/db/` runs SQL. Every query is parameterised.
+- **Writes that touch several rows are one `db.batch`.** D1 runs a batch as one transaction, so one failed statement saves nothing. A later statement finds a row the batch just inserted with a subquery: `(SELECT max(id) FROM branches)` for a new parent (ids are `INTEGER PRIMARY KEY`), or `(SELECT id FROM trackers WHERE slug = ?)` by a unique key. Never `last_insert_rowid()`: from the second child on it is the previous child's id.
+- **Foreign keys are enforced**, locally and deployed. A migration that rebuilds a table other tables point to starts with `PRAGMA defer_foreign_keys = on`.
 - **Times.** Store instants as ISO-8601 UTC text. A check-in's day is a local date (`YYYY-MM-DD`) in Rob's time zone, `America/Detroit`, set in `src/game/config.ts`. A check-in just after midnight counts for the new day. `localDate` in `src/game/dates.ts` is the only way an instant becomes a local date, and day arithmetic on `YYYY-MM-DD` strings uses `addDays` and `daysBetween` from the same file. Routes and `src/db/` never take a day by slicing an ISO string: that gives the UTC date, which is the wrong day every evening in Detroit.
 
 ## Bindings and secrets
@@ -60,13 +62,14 @@ Recorded here as each issue adds them.
 Built:
 
 - `areas` (migration 0001, seeded with 12 rows): `id` integer primary key, `slug` unique (derived from the name: `physical-health`, `faith-and-spirituality`), `name`, `mode` (check: `full`, `effort`, `undecided`), `sort` unique.
+- `trackers` (migration 0002): `id`, `slug` unique (from the label: lowercase letters and digits joined by hyphens), `label` as first typed, `created_at`.
+- `branches` (migration 0002): `id`, `area_id` (foreign key), `name`, `goal`, `reward`, `deadline` (`YYYY-MM-DD`), `created_at`. Goal, reward and deadline may be null.
+- `nodes` (migration 0002): `id`, `branch_id` (foreign key), `position` (1 and up, unique per branch), `title`, `finish_line`, `target_kind` (`rolling` or `total`), `target_tracker_id` (foreign key), `target_count`, `target_window_days`, `xp` (greater than 0, or null in effort and undecided areas), `reward`, `state` (check: the five states). A check keeps a target all or nothing, and a rolling window at least its count. The 28-day limit lives in `src/game/config.ts`, not SQL.
 
 Proposed for the rest of the core loop:
 
-- `branches`: id, area_id, name, goal, reward, deadline, created_at
-- `nodes`: id, branch_id, position, title, finish_line, target_kind, target_tracker_id, target_count, target_window_days, xp, reward, state, started_at, finished_at
+- `nodes` has no `started_at` or `finished_at` yet: the active-days table and a finish time come with B-150.
 - The days each node was active (one row per start, with the day it was shelved or null): a target counts only check-ins on those days (game-rules.md § Node states), so `targetProgress` takes them as `activeSpans`. A single `started_at` isn't enough once a node is shelved and started again.
-- `trackers`: id, slug, label, created_at
 - `checkins`: id, tracker_id, day, source, created_at, unique on (tracker_id, day)
 - `xp_events`: id, node_id, amount (check amount > 0), reason, created_at. Append-only.
 
@@ -76,9 +79,12 @@ Recorded here as each issue adds them.
 
 | Method and path | What | File |
 |---|---|---|
-| `GET /` | the twelve areas grouped by mode | `src/routes/home.tsx` |
+| `GET /` | the twelve areas grouped by mode, each linking to its add-branch form | `src/routes/home.tsx` |
+| `GET /areas/:slug/branches/new` | the add-branch form | `src/routes/branches.tsx` |
+| `POST /areas/:slug/branches` | saves a branch (303 to its page), or shows the form again: one more row (`intent=add-level`) or the mistakes (422) | `src/routes/branches.tsx` |
+| `GET /branches/:id` | one branch, its levels and their states | `src/routes/branches.tsx` |
 
-Any unhandled error renders the 500 page (`src/routes/errors.tsx`): one sentence and a "Try again" link.
+Any unhandled error renders the 500 page (`src/routes/errors.tsx`): one sentence and a "Try again" link. Any path with no route, and an unknown area or branch, renders the 404 page (`src/views/NotFoundPage.tsx`): one sentence and a link home.
 
 ## Deploy
 

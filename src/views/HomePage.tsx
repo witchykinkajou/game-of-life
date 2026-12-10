@@ -19,7 +19,9 @@ export function HomePage({ areas }: { areas: Area[] }) {
             {areas
               .filter((area) => area.mode === group.mode)
               .map((area) => (
-                <li>{area.name}</li>
+                <li>
+                  <a href={`/areas/${area.slug}/branches/new`}>{area.name}</a>
+                </li>
               ))}
           </ul>
         </section>

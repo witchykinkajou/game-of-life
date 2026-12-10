@@ -5,11 +5,11 @@
 ## Words
 
 - **Area:** one of SPEC.md's twelve life areas. Each has a **mode**: `full`, `effort` or `undecided`.
-- **Branch:** a path toward one goal inside one area. An ordered list of nodes. The last node is the goal. May carry a reward (text only) and a deadline.
+- **Branch:** a path toward one goal inside one area. An ordered list of nodes. The last node is the goal. May carry the goal in words, a reward (text only) and a deadline. **Reading:** the goal in words is optional. Left blank, the branch name is the goal (in effort areas the goal names the branch, SPEC.md § Goals become branches).
 - **Node:** one level of a branch. A title, a finish line in plain words, an optional target, an optional reward (text only), and XP if its area is `full`.
-- **Tracker:** a yes/no thing that can be checked in: "Prayed", "Wrote today", "Walked 20 minutes". Later, data sources check trackers in too.
+- **Tracker:** a yes/no thing that can be checked in: "Prayed", "Wrote today", "Walked 20 minutes". Later, data sources check trackers in too. Trackers belong to no area: any node can count any tracker. **Reading:** a tracker is known by its slug, made from its label (lowercase letters and digits, hyphens between words), so "Walked 20 minutes" and "walked 20 minutes" are one tracker, labelled as first typed. A label with no letters or digits is refused.
 - **Check-in:** one tracker on one local date.
-- **Target:** what a node counts: a tracker, a count and a kind. `rolling`: at least N check-ins in the last W days (W at most 28, N at most W). `total`: at least N check-ins since the node was started.
+- **Target:** what a node counts: a tracker, a count and a kind. `rolling`: at least N check-ins in the last W days (W at most 28, N at most W). `total`: at least N check-ins since the node was started. **Reading:** a target is all or nothing: a tracker, a count and a kind (and a window if `rolling`), or none of them. A node with no target has only its finish line.
 - **XP event:** one award of XP, with an amount, a reason and a time. Total XP is the sum of all XP events.
 - **Character level:** a function of total XP.
 
