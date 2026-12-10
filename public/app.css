@@ -1,0 +1,115 @@
+/* ui.md: system font, one accent colour, light and dark from the phone's
+   setting, safe-area padding, one centred column, 44px tap targets. */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f6f5f1;
+  --surface: #ffffff;
+  --text: #1c1d1b;
+  --muted: #5d615b;
+  --line: #e2e0d9;
+  --accent: #2f6f5e;
+  --on-accent: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161816;
+    --surface: #1f221f;
+    --text: #e9e8e3;
+    --muted: #a3a89f;
+    --line: #2f332f;
+    --accent: #7cc0a9;
+    --on-accent: #0f1a16;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+  padding:
+    max(1rem, env(safe-area-inset-top))
+    max(1rem, env(safe-area-inset-right))
+    max(1.5rem, env(safe-area-inset-bottom))
+    max(1rem, env(safe-area-inset-left));
+}
+
+main {
+  max-width: 30rem;
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font-size: 1.625rem;
+  line-height: 1.2;
+  margin: 0.5rem 0 1.5rem;
+}
+
+h2 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 1.75rem 0 0.5rem;
+}
+
+section:first-of-type h2 {
+  margin-top: 0;
+}
+
+.areas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+
+.areas li {
+  padding: 0.75rem 1rem;
+  min-height: 2.75rem;
+}
+
+.areas li + li {
+  border-top: 1px solid var(--line);
+}
+
+a {
+  color: var(--accent);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0 1.25rem;
+  border-radius: 0.625rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}

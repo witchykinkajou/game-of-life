@@ -17,10 +17,11 @@ The app holds the most personal data Rob has: faith, marriage, children, health 
 - The sign-in passphrase and the Shortcut token are Worker secrets. Compare them in constant time. Never log them, echo them or put them in a URL.
 - The session cookie is `HttpOnly`, `Secure`, `SameSite=Lax`, signed, and long-lived (the app lives on the home screen).
 - Changing state needs a POST. No state change on a GET.
+- Files in `public/` are served without sign-in, because Workers static assets answer before the Worker runs. So `public/` holds only CSS, icons and the manifest, never data.
 
 ## Logs
 
-`console.log` of request bodies, check-in contents or node titles is not allowed in shipped code. Errors log the route and the error type only.
+`console.log` of request bodies, check-in contents or node titles is not allowed in shipped code. Errors log the method, the route pattern (`routePath(c)` from `hono/route`) and the error name only. Never the full URL, query string, error message or stack. Workers Logs keeps console output only: invocation logs and traces stay off in `wrangler.jsonc`, because they record URLs, IPs, location and SQL.
 
 ## Later
 

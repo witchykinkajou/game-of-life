@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "game-of-life",
+  "main": "src/index.ts",
+  // The newest date the installed workerd supports, so dev, tests and deploy match.
+  "compatibility_date": "2026-12-07",
+  "assets": {
+    "directory": "./public"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "game-of-life",
+      // Placeholder. Rob replaces it with the real id when he creates the database
+      // at deploy time (runbook.md § Deploy). Local dev and tests ignore it.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // A privacy limit, not a feature (privacy.md § Logs). Without this block a
+  // deployed Worker logs every request: URL, headers, IP. Keep console output
+  // only (the onError line), no invocation logs, no traces.
+  "observability": {
+    "enabled": true,
+    "logs": { "invocation_logs": false }
+  }
+}

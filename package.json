@@ -1,0 +1,35 @@
+{
+  "name": "game-of-life",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@11.3.0",
+  "scripts": {
+    "dev": "wrangler dev",
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm e2e",
+    "typecheck": "wrangler types && tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "cf:typegen": "wrangler types",
+    "cf:deploy": "wrangler deploy",
+    "postinstall": "wrangler types && playwright install chromium"
+  },
+  "dependencies": {
+    "hono": "^4.13.24"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.11.1",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "~4.1.12",
+    "wrangler": "^4.172.1"
+  }
+}

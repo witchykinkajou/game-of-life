@@ -12,7 +12,20 @@ pnpm db:migrate:local
 pnpm dev
 ```
 
-Open http://localhost:8787. To try it on the iPhone over the home network, see the issue's "How to test it" comment.
+`pnpm db:migrate:local` lists the new migrations and asks to continue: press Enter. With nothing new it says `No migrations to apply!`.
+
+Open http://localhost:8787. The first `pnpm install` also downloads Playwright's Chromium (a few minutes, once). `scripts/check.sh` ends with `== gate passed`.
+
+### On the iPhone
+
+Mac and iPhone on the same Wi-Fi.
+
+```
+pnpm dev --ip 0.0.0.0
+ipconfig getifaddr en0     # the Mac's address, e.g. 192.168.1.20
+```
+
+On the iPhone, open Safari at `http://<that address>:8787`. If macOS asks whether workerd may accept incoming connections, click Allow. Tap Share, Add to Home Screen, Add. Open the new icon: the app fills the screen with no Safari address bar.
 
 ## Deploy
 

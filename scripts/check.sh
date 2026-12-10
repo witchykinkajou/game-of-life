@@ -13,14 +13,8 @@ if [ -n "$hits" ]; then
   exit 1
 fi
 
-if [ -f package.json ]; then
-  echo "== pnpm check"
-  export WRANGLER_SEND_METRICS=false
-  pnpm check
-else
-  # Until the scaffold issue adds package.json. The scaffold issue deletes this branch,
-  # so a missing package.json fails the gate from then on.
-  echo "== no package.json yet: the scaffold issue adds pnpm check"
-fi
+echo "== pnpm check: typecheck, lint, vitest, Playwright"
+export WRANGLER_SEND_METRICS=false
+pnpm check
 
 echo "== gate passed"
