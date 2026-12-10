@@ -12,9 +12,22 @@ pnpm db:migrate:local
 pnpm dev
 ```
 
+A night run built in its own worktree is tested from that folder (the report names it), not from `night`: git won't switch to a branch another worktree has checked out.
+
 `pnpm db:migrate:local` lists the new migrations and asks to continue: press Enter. With nothing new it says `No migrations to apply!`.
 
 Local data lives in `.wrangler/state` and survives restarts. Branches can't be edited or deleted in the app yet. To start over, stop `pnpm dev`, then run `rm -rf .wrangler/state && pnpm db:migrate:local`.
+
+To see every level state on the tree before start and finish exist, stop `pnpm dev`, then run the app on a throwaway database of invented example branches (`e2e/fixtures/tree.sql`). Your own local data isn't touched:
+
+```
+rm -rf .wrangler/examples
+pnpm exec wrangler d1 migrations apply DB --local --persist-to .wrangler/examples    # press Enter
+pnpm exec wrangler d1 execute DB --local --persist-to .wrangler/examples --file e2e/fixtures/tree.sql
+pnpm exec wrangler dev --persist-to .wrangler/examples
+```
+
+Open http://localhost:8787/tree. When done, stop it and `rm -rf .wrangler/examples`. Never load `tree.sql` into the normal dev database: its three active levels are set with SQL, which skips the 3-active cap.
 
 To read every test name for one part of the app: `pnpm test test/game --reporter=verbose` (use the folder the issue names). Plain `pnpm test` lists only file names when more than one file runs.
 

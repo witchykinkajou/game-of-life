@@ -1,15 +1,19 @@
 import { defineConfig } from "@playwright/test";
+import { E2E_STATE, e2ePort, widths } from "./e2e/env";
 
-const port = 8799;
-const state = ".wrangler/e2e";
+const port = e2ePort(process.env["E2E_PORT"]);
 
 // Its own wrangler dev on its own port and its own local D1 state, wiped and
 // migrated on every run, so Rob's `pnpm dev` data and port 8787 are never touched.
 const server = [
-  `node -e "require('node:fs').rmSync('${state}', { recursive: true, force: true })"`,
-  `wrangler d1 migrations apply DB --local --persist-to ${state}`,
-  `wrangler dev --port ${String(port)} --ip 127.0.0.1 --persist-to ${state} --show-interactive-dev-session=false`,
+  `node -e "require('node:fs').rmSync('${E2E_STATE}', { recursive: true, force: true })"`,
+  `wrangler d1 migrations apply DB --local --persist-to ${E2E_STATE}`,
+  `wrangler dev --port ${String(port)} --ip 127.0.0.1 --persist-to ${E2E_STATE} --show-interactive-dev-session=false`,
 ].join(" && ");
+
+// A *.first.spec.ts file runs before every other spec, on the freshly migrated
+// database, and sets each width itself. It leaves the database as it found it.
+const first = /\.first\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -22,14 +26,9 @@ export default defineConfig({
     browserName: "chromium",
   },
   projects: [
-    {
-      name: "390",
-      use: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
-    },
-    {
-      name: "1280",
-      use: { viewport: { width: 1280, height: 800 } },
-    },
+    { name: "first", testMatch: first },
+    { name: "390", testIgnore: first, dependencies: ["first"], use: widths["390"] },
+    { name: "1280", testIgnore: first, dependencies: ["first"], use: widths["1280"] },
   ],
   webServer: {
     command: server,

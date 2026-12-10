@@ -99,7 +99,7 @@ export async function createBranch(db: D1Database, branch: NewBranch, now: Date)
   return id.id;
 }
 
-function nullableString(value: unknown, column: string): string | null {
+export function nullableString(value: unknown, column: string): string | null {
   if (value === null || typeof value === "string") return value;
   throw new TypeError(`branches: unexpected ${column}`);
 }
@@ -128,7 +128,7 @@ function toTarget(row: Record<string, unknown>): Level["target"] {
   throw new TypeError("nodes: unexpected target kind");
 }
 
-function toLevel(row: Record<string, unknown>): Level {
+export function toLevel(row: Record<string, unknown>): Level {
   const { id, position, title, finish_line, state } = row;
   if (
     typeof id !== "number" ||

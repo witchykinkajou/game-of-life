@@ -20,12 +20,12 @@ src/
   index.ts        Hono app: mounts routes and middleware, nothing else
   game/           pure game logic, no I/O
     config.ts     every game number: time zone, active cap, window limit, XP sizes, level curve
-    areas.ts      area modes
+    areas.ts      area modes, and which modes are scored (`isScored`)
     dates.ts      local dates in Rob's time zone, and day arithmetic
     nodes.ts      node states, start, shelve, finish, a new branch's states
     targets.ts    rolling and total target progress
     xp.ts         XP awards, total XP, character level
-  db/             typed D1 queries, one file per table group
+  db/             typed D1 queries, one file per table group (areas.ts, trackers.ts, branches.ts for branches and nodes), plus tree.ts for the tree screens' read-only queries across them
   routes/         pages and API handlers
   views/          Hono JSX components and layout
 migrations/       numbered D1 SQL files
@@ -79,7 +79,9 @@ Recorded here as each issue adds them.
 
 | Method and path | What | File |
 |---|---|---|
-| `GET /` | the twelve areas grouped by mode, each linking to its add-branch form | `src/routes/home.tsx` |
+| `GET /` | the twelve areas grouped by mode, each linking to its add-branch form, and a Tree link | `src/routes/home.tsx` |
+| `GET /tree` | the twelve areas grouped by mode: each one's branch count and active levels, or "No branches yet. Add one." | `src/routes/tree.tsx` |
+| `GET /areas/:slug` | one area: its mode in words, its branches with their levels and states (XP only in a full-game area), and Add a branch | `src/routes/tree.tsx` |
 | `GET /areas/:slug/branches/new` | the add-branch form | `src/routes/branches.tsx` |
 | `POST /areas/:slug/branches` | saves a branch (303 to its page), or shows the form again: one more row (`intent=add-level`) or the mistakes (422) | `src/routes/branches.tsx` |
 | `GET /branches/:id` | one branch, its levels and their states | `src/routes/branches.tsx` |

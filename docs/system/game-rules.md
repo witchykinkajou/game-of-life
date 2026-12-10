@@ -33,6 +33,10 @@
 6. **One check-in per tracker per day.** A second tap the same day changes nothing and says it's already in. A check-in can be removed the same day (a mis-tap), never after.
 7. **Anything manual takes under 5 seconds.** A check-in is one tap from the home screen or one Shortcut run, with no form. (SPEC rule 1)
 
+**Reading:** the tree shows each area's branch count in every area, effort ones included. A count of branches is a plain number, not a grade. In `effort` and `undecided` areas, nothing shows levels done out of levels ("2 of 4 levels"). That is a progress bar in words (invariant 1).
+
+**Reading:** a level's target always shows with its label, "Target: Sat quietly, 5 of the last 7 days", so it can't be read as effort already counted. Counted effort comes with check-ins. Its wording must never match a target's.
+
 ## Node states
 
 `locked` → `available` → `active` → `done`, and `active` → `shelved` → `active`.

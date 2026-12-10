@@ -11,6 +11,11 @@ const groups: { mode: AreaMode; heading: string; id: string }[] = [
 export function HomePage({ areas }: { areas: Area[] }) {
   return (
     <Layout>
+      <nav class="top">
+        <a class="top-link" href="/tree">
+          Tree
+        </a>
+      </nav>
       <h1>Game of Life</h1>
       {groups.map((group) => (
         <section aria-labelledby={group.id}>
