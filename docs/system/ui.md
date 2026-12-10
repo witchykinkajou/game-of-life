@@ -1,0 +1,29 @@
+# UI
+
+<!-- Owner: Designer persona. Each issue describes its screens in words; this file holds the principles every screen follows. -->
+
+## Where it's used
+
+On Rob's iPhone, launched from the home screen like an app. **390px is the main target.** At 1280px the same screens sit in one centred column (max about 480px wide); no separate desktop layout.
+
+## Principles
+
+1. **Check-ins first.** The home screen shows today's one-tap check-ins and the active nodes without scrolling at 390px. A check-in is one tap, with no confirm step and no form.
+2. **Calm, not a slot machine.** No confetti, sounds, badges or pop-ups. Finishing a node gets one plain line ("Finished: Run a mile without stopping. +40 XP") and the next node to choose from.
+3. **Effort areas look different on purpose.** No XP, points, numbers that grade, percentages or progress bars there. Effort is said in words: "5 of the last 7 days", "Started 12 days ago". See [game-rules.md](game-rules.md) invariant 1.
+4. **Nothing goes down on screen.** No red, no "missed", no broken-streak language, no counters that reset. A gap simply isn't mentioned.
+5. **Thumb-sized.** Tap targets at least 44px. The main actions sit in the bottom half of the screen.
+6. **Plain words.** Rob's writing rules: short, specific, no em dashes. Sentence case. No emoji in headings.
+
+## Banned words
+
+- On any screen: streak, missed, failed, behind, overdue, penalty.
+- In an `effort` or `undecided` area: XP, points, score, grade, rank, percent, level-up.
+
+## States every screen handles
+
+Empty (first run, nothing added yet: say what to do next), the 3-active cap reached, long titles (wrap, never overflow), and an error from the server (one plain sentence, and the tap can be retried).
+
+## Look
+
+System font stack. One accent colour. Light and dark follow the phone's setting (`prefers-color-scheme`). Safe-area padding for the iPhone notch and home bar (`env(safe-area-inset-*)`), and `viewport-fit=cover`.
