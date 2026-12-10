@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git show:*)",
+      "Bash(git add:*)", "Bash(git commit:*)", "Bash(git checkout:*)", "Bash(git switch:*)",
+      "Bash(git branch:*)", "Bash(git stash:*)", "Bash(git fetch:*)", "Bash(git rev-parse:*)",
+      "Bash(git ls-tree:*)", "Bash(git ls-files:*)",
+      "Bash(git push -u origin night/*)", "Bash(git push origin night/*)",
+      "Bash(gh pr create:*)", "Bash(gh pr edit:*)", "Bash(gh pr view:*)", "Bash(gh pr list:*)",
+      "Bash(gh auth status:*)",
+      "mcp__claude_ai_Linear__whoami", "mcp__claude_ai_Linear__list_issues", "mcp__claude_ai_Linear__get_issue",
+      "mcp__claude_ai_Linear__list_comments", "mcp__claude_ai_Linear__save_comment",
+      "mcp__claude_ai_Linear__save_issue", "mcp__claude_ai_Linear__save_status_update",
+      "mcp__claude_ai_Linear__list_issue_labels", "mcp__claude_ai_Linear__list_issue_statuses",
+      "Bash(scripts/check.sh:*)", "Bash(bash scripts/check.sh:*)",
+      "Bash(pnpm:*)", "Bash(node:*)", "Bash(command -v:*)", "Bash(test:*)", "Bash(date:*)"
+    ],
+    "deny": [
+      "Bash(git push --force:*)", "Bash(git push -f:*)", "Bash(git push origin main:*)",
+      "Bash(git push origin HEAD:main:*)", "Bash(git branch -D:*)", "Bash(git reset --hard:*)",
+      "Bash(git clean:*)", "Bash(gh pr merge:*)",
+      "Bash(pnpm cf:deploy:*)", "Bash(pnpm run cf:deploy:*)", "Bash(pnpm deploy:*)",
+      "Bash(pnpm wrangler deploy:*)", "Bash(pnpm exec wrangler deploy:*)", "Bash(pnpm dlx wrangler:*)",
+      "Bash(pnpm wrangler login:*)", "Bash(pnpm exec wrangler login:*)",
+      "Bash(pnpm wrangler secret:*)", "Bash(pnpm exec wrangler secret:*)",
+      "Bash(pnpm wrangler versions deploy:*)", "Bash(pnpm exec wrangler versions deploy:*)",
+      "Bash(wrangler:*)", "Bash(npx wrangler:*)",
+      "Bash(scripts/night-shift.sh:*)", "Bash(bash scripts/night-shift.sh:*)",
+      "Read(~/vaults/**)"
+    ]
+  }
+}
