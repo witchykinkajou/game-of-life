@@ -12,7 +12,24 @@ pnpm db:migrate:local
 pnpm dev
 ```
 
-Open http://localhost:8787. To try it on the iPhone over the home network, see the issue's "How to test it" comment.
+`pnpm db:migrate:local` lists the new migrations and asks to continue: press Enter. With nothing new it says `No migrations to apply!`.
+
+Local data lives in `.wrangler/state` and survives restarts. Branches can't be edited or deleted in the app yet. To start over, stop `pnpm dev`, then run `rm -rf .wrangler/state && pnpm db:migrate:local`.
+
+To read every test name for one part of the app: `pnpm test test/game --reporter=verbose` (use the folder the issue names). Plain `pnpm test` lists only file names when more than one file runs.
+
+Open http://localhost:8787. The first `pnpm install` also downloads Playwright's Chromium (a few minutes, once). `scripts/check.sh` ends with `== gate passed`.
+
+### On the iPhone
+
+Mac and iPhone on the same Wi-Fi.
+
+```
+pnpm dev --ip 0.0.0.0
+ipconfig getifaddr en0     # the Mac's address, e.g. 192.168.1.20
+```
+
+On the iPhone, open Safari at `http://<that address>:8787`. If macOS asks whether workerd may accept incoming connections, click Allow. Tap Share, Add to Home Screen, Add. Open the new icon: the app fills the screen with no Safari address bar.
 
 ## Deploy
 

@@ -5,11 +5,11 @@
 ## Words
 
 - **Area:** one of SPEC.md's twelve life areas. Each has a **mode**: `full`, `effort` or `undecided`.
-- **Branch:** a path toward one goal inside one area. An ordered list of nodes. The last node is the goal. May carry a reward (text only) and a deadline.
+- **Branch:** a path toward one goal inside one area. An ordered list of nodes. The last node is the goal. May carry the goal in words, a reward (text only) and a deadline. **Reading:** the goal in words is optional. Left blank, the branch name is the goal (in effort areas the goal names the branch, SPEC.md § Goals become branches).
 - **Node:** one level of a branch. A title, a finish line in plain words, an optional target, an optional reward (text only), and XP if its area is `full`.
-- **Tracker:** a yes/no thing that can be checked in: "Prayed", "Wrote today", "Walked 20 minutes". Later, data sources check trackers in too.
+- **Tracker:** a yes/no thing that can be checked in: "Prayed", "Wrote today", "Walked 20 minutes". Later, data sources check trackers in too. Trackers belong to no area: any node can count any tracker. **Reading:** a tracker is known by its slug, made from its label (lowercase letters and digits, hyphens between words), so "Walked 20 minutes" and "walked 20 minutes" are one tracker, labelled as first typed. A label with no letters or digits is refused.
 - **Check-in:** one tracker on one local date.
-- **Target:** what a node counts: a tracker, a count and a kind. `rolling`: at least N check-ins in the last W days (W at most 28). `total`: at least N check-ins since the node was started.
+- **Target:** what a node counts: a tracker, a count and a kind. `rolling`: at least N check-ins in the last W days (W at most 28, N at most W). `total`: at least N check-ins since the node was started. **Reading:** a target is all or nothing: a tracker, a count and a kind (and a window if `rolling`), or none of them. A node with no target has only its finish line.
 - **XP event:** one award of XP, with an amount, a reason and a time. Total XP is the sum of all XP events.
 - **Character level:** a function of total XP.
 
@@ -41,11 +41,12 @@
 - Finishing node N makes node N+1 `available`. Rob chooses what to start. Nothing starts by itself.
 - `done` is final. A done node is never reopened, and its XP stays.
 - Shelving keeps everything the node counted. Starting it again picks up where it left off.
+- **Reading:** a target counts only check-ins on days its node was active, from each start through the day it was shelved, both days included. Check-ins from before the first start or while it was shelved don't count, for `rolling` or `total`. (SPEC rule 5: data only checks off progress on active nodes.) So a level that shares a tracker with the level before it starts from 0.
 - **Reading:** in the core loop, a node is finished only by Rob's tap. A met target shows as met ("Target reached"), and Rob taps Finish. Nothing finishes a node by itself.
 
 ## XP and levels
 
-All numbers live in one file, `src/game/config.ts`, and nowhere else.
+All numbers live in one file, `src/game/config.ts` (built in B-148), and nowhere else.
 
 **Placeholders until Rob decides** (SPEC.md open question "XP values per node and how levels scale"):
 
@@ -53,6 +54,10 @@ All numbers live in one file, `src/game/config.ts`, and nowhere else.
 - Character level L is reached at `50 × L × (L − 1)` total XP: level 2 at 100, level 3 at 300, level 4 at 600, level 5 at 1000. Everyone starts at level 1.
 
 **Reading:** finishing an `effort` node adds no XP to the character level. Rob decides otherwise in the XP Decide issue.
+
+**Reading:** a `full` node with no XP, or 0, gives no XP event rather than a zero event (invariant 2).
+
+The rules above are pure functions in `src/game/` (`nodes.ts`, `targets.ts`, `xp.ts`, `dates.ts`), each invariant tested by name in `test/game/`.
 
 ## Not in the core loop
 
