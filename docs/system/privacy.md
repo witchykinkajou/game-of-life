@@ -13,7 +13,7 @@ The app holds the most personal data Rob has: faith, marriage, children, health 
 
 ## Access (once the sign-in issue lands)
 
-Until the sign-in issue lands, every route is open, including the POSTs that store branches, goals and trackers, so the app is not deployed before then.
+Until the sign-in issue lands, every route is open, including the POSTs that store branches, goals and trackers and the POSTs that start, shelve and finish nodes (finishing writes an XP event that can never be changed or deleted), so the app is not deployed before then.
 
 - Every page and every API route needs a signed-in session or, for the Shortcut endpoints only, the Shortcut token. Unauthenticated requests get 401 (API) or the sign-in page (pages). Fails closed.
 - The sign-in passphrase and the Shortcut token are Worker secrets. Compare them in constant time. Never log them, echo them or put them in a URL.

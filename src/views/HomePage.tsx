@@ -1,31 +1,111 @@
-import type { Area } from "../db/areas";
-import type { AreaMode } from "../game/areas";
+import type { ActiveCard, HomeData, StartCard } from "../routes/home-data";
 import { Layout } from "./Layout";
 
-const groups: { mode: AreaMode; heading: string; id: string }[] = [
-  { mode: "full", heading: "Full game", id: "group-full" },
-  { mode: "effort", heading: "Effort only", id: "group-effort" },
-  { mode: "undecided", heading: "Not decided yet", id: "group-undecided" },
-];
+// The home screen: level and XP, the active nodes, then what can be started.
+// ui.md principle 1: the active nodes fit on the first screen at 390px.
 
-export function HomePage({ areas }: { areas: Area[] }) {
+/** A button that says its word, and names its node to screen readers: "Finish: Walk 20 minutes". */
+function MoveButton({ id, action, label, title, secondary = false }: { id: number; action: "start" | "finish" | "shelve"; label: string; title: string; secondary?: boolean }) {
+  return (
+    <form method="post" action={`/nodes/${String(id)}/${action}`}>
+      <button class={secondary ? "button secondary" : "button"} type="submit" aria-label={`${label}: ${title}`}>
+        {label}
+      </button>
+    </form>
+  );
+}
+
+function ActiveNode({ node }: { node: ActiveCard }) {
+  return (
+    <li class="card">
+      <p class="card-meta">{node.xp === null ? node.areaName : `${node.areaName} · +${String(node.xp)} XP`}</p>
+      <h3>{node.title}</h3>
+      <p>{node.finishLine}</p>
+      <p class="progress">
+        {node.progress}
+        {node.met ? " · Target reached" : null}
+      </p>
+      {/* Finish can't be undone, so it's the filled button; Shelve can, so it's outlined (ui.md principle 5). */}
+      <div class="card-actions">
+        <MoveButton id={node.id} action="finish" label="Finish" title={node.title} />
+        <MoveButton id={node.id} action="shelve" label="Shelve" title={node.title} secondary />
+      </div>
+    </li>
+  );
+}
+
+function StartNode({ node }: { node: StartCard }) {
+  const meta = [node.branchName, node.xp === null ? null : `+${String(node.xp)} XP`, node.shelved ? "Shelved" : null].filter((part) => part !== null);
+  return (
+    <li class="card card-row">
+      <div class="card-text">
+        <p class="card-title">{node.title}</p>
+        <p class="card-meta">{meta.join(" · ")}</p>
+      </div>
+      <MoveButton id={node.id} action="start" label="Start" title={node.title} />
+    </li>
+  );
+}
+
+/** `refusal`: a move src/game/ refused, shown in place of the finished line. */
+export function HomePage({ data, refusal }: { data: HomeData; refusal: string | null }) {
+  const { level, finished, active, available } = data;
+  const notice = refusal ?? finished?.line ?? null;
+  const next = refusal === null ? (finished?.next ?? null) : null;
   return (
     <Layout>
-      <h1>Game of Life</h1>
-      {groups.map((group) => (
-        <section aria-labelledby={group.id}>
-          <h2 id={group.id}>{group.heading}</h2>
-          <ul class="areas">
-            {areas
-              .filter((area) => area.mode === group.mode)
-              .map((area) => (
-                <li>
-                  <a href={`/areas/${area.slug}/branches/new`}>{area.name}</a>
-                </li>
-              ))}
+      <header class="player">
+        <h1>{`Level ${String(level.level)}`}</h1>
+        {/* Temporary until B-152: its "Tree" link replaces this one. */}
+        <a class="header-link" href="/areas">
+          All areas
+        </a>
+        <p class="xp">{`${String(level.xp)} of ${String(level.nextLevelAt)} XP to level ${String(level.level + 1)}`}</p>
+      </header>
+      {notice === null ? null : (
+        <p class="notice" role="status">
+          {notice}
+        </p>
+      )}
+      {/* ui.md principle 2: after a finish, the next node to choose from. */}
+      {next === null ? null : (
+        <ul class="cards">
+          <StartNode node={next} />
+        </ul>
+      )}
+      {active.length === 0 ? null : (
+        <section aria-labelledby="active-heading">
+          <h2 id="active-heading">Active</h2>
+          <ul class="cards">
+            {active.map((node) => (
+              <ActiveNode node={node} />
+            ))}
           </ul>
         </section>
-      ))}
+      )}
+      {available.length === 0 ? null : (
+        <section aria-labelledby="available-heading">
+          <h2 id="available-heading">Available</h2>
+          {available.map((group) => (
+            <>
+              <h3 class="group-heading">{group.areaName}</h3>
+              <ul class="cards">
+                {group.nodes.map((node) => (
+                  <StartNode node={node} />
+                ))}
+              </ul>
+            </>
+          ))}
+        </section>
+      )}
+      {active.length === 0 && available.length === 0 ? (
+        <div class="empty">
+          <p>{data.hasBranches ? "Nothing to start right now." : "No branches yet."}</p>
+          <a class="button" href="/areas">
+            Add a branch
+          </a>
+        </div>
+      ) : null}
     </Layout>
   );
 }

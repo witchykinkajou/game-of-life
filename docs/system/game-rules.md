@@ -43,6 +43,10 @@
 - Shelving keeps everything the node counted. Starting it again picks up where it left off.
 - **Reading:** a target counts only check-ins on days its node was active, from each start through the day it was shelved, both days included. Check-ins from before the first start or while it was shelved don't count, for `rolling` or `total`. (SPEC rule 5: data only checks off progress on active nodes.) So a level that shares a tracker with the level before it starts from 0.
 - **Reading:** in the core loop, a node is finished only by Rob's tap. A met target shows as met ("Target reached"), and Rob taps Finish. Nothing finishes a node by itself.
+- **Reading:** a shelved node is listed on the home screen with the available ones, marked "Shelved", with Start. Starting it again is the same move as starting an available node, cap included. (B-150)
+- **Reading:** a node with no target says how long ago it was first started ("Started 12 days ago"), shelved days included. Shelving and starting it again never resets the count (invariant 3). (B-150)
+- **Reading:** a `total` target never shows past its count: 9 check-ins on a 6-day target show "6 of 6" and "Target reached". A `rolling` target shows the days counted in its window ("4 of the last 7 days"), which can be past its count. (B-150)
+- **Reading:** Finish has no confirm step, because the issue named none. A mis-tapped Finish stays done and keeps its XP (invariant 2). Rob decides (TODO.md). (B-150)
 
 ## Writing good nodes
 
@@ -76,6 +80,10 @@ All numbers live in one file, `src/game/config.ts` (built in B-148), and nowhere
 **Reading:** finishing an `effort` node adds no XP to the character level. Rob decides otherwise in the XP Decide issue.
 
 **Reading:** a `full` node with no XP, or 0, gives no XP event rather than a zero event (invariant 2).
+
+**Reading:** a node's card shows "+N XP" only when finishing it would write an XP event (`xpForFinishing`). An effort or undecided node never shows XP, whatever its row holds. The "Finished" line shows XP only in a `full` area (`xpShown`), even for XP earned before an area's mode changed. (B-150)
+
+**In the database too:** `xp_events` refuses an amount of 0 or less, refuses any UPDATE or DELETE (two triggers), and holds one finishing event per node (migration 0003).
 
 The rules above are pure functions in `src/game/` (`nodes.ts`, `targets.ts`, `xp.ts`, `dates.ts`), each invariant tested by name in `test/game/`.
 

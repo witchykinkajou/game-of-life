@@ -370,9 +370,9 @@ describe("the add-branch form", () => {
   });
 });
 
-describe("GET /", () => {
+describe("GET /areas", () => {
   it("links each area to its add-branch form", async () => {
-    const { html } = await get("/");
+    const { html } = await get("/areas");
     expect(html).toContain('<a href="/areas/physical-health/branches/new">Physical health</a>');
     expect(html).toContain('<a href="/areas/faith-and-spirituality/branches/new">Faith and spirituality</a>');
   });

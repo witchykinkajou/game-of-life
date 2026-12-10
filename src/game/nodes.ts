@@ -68,6 +68,15 @@ export interface Finished {
   unlocks: number | null;
 }
 
+/** The level after `position` in a branch: the lowest position above it, or null after the goal. */
+export function nextLevel(branch: readonly BranchLevel[], position: number): BranchLevel | null {
+  let next: BranchLevel | null = null;
+  for (const level of branch) {
+    if (level.position > position && (next === null || level.position < next.position)) next = level;
+  }
+  return next;
+}
+
 /**
  * Finish an active node: it becomes done (final), a full area gives its XP,
  * and the next locked level in the branch becomes available.
@@ -80,10 +89,7 @@ export function finishNode(input: {
   const { node, areaMode, branch } = input;
   if (node.state === "done") return REFUSALS["already-done"];
   if (node.state !== "active") return { ok: false, reason: "not-active", message: "Start this one before finishing it." };
-  let next: BranchLevel | null = null;
-  for (const level of branch) {
-    if (level.position > node.position && (next === null || level.position < next.position)) next = level;
-  }
+  const next = nextLevel(branch, node.position);
   return {
     ok: true,
     state: "done",

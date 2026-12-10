@@ -109,7 +109,8 @@ function nullableNumber(value: unknown, column: string): number | null {
   throw new TypeError(`nodes: unexpected ${column}`);
 }
 
-function toTarget(row: Record<string, unknown>): Level["target"] {
+/** A level's target from a row with the target columns and its tracker as tracker_id, tracker_slug, tracker_label. */
+export function toTarget(row: Record<string, unknown>): Level["target"] {
   const { target_kind, target_count, target_window_days, tracker_id, tracker_slug, tracker_label } = row;
   if (target_kind === null) return null;
   if (

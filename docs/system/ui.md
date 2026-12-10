@@ -8,11 +8,11 @@ On Rob's iPhone, launched from the home screen like an app. **390px is the main 
 
 ## Principles
 
-1. **Check-ins first.** The home screen shows today's one-tap check-ins and the active nodes without scrolling at 390px. A check-in is one tap, with no confirm step and no form.
+1. **Check-ins first.** The home screen shows today's one-tap check-ins and the active nodes without scrolling at 390px. A check-in is one tap, with no confirm step and no form. "Without scrolling" is measured at 390 x 797: the iPhone screen less the status bar, which sits above the page in the home-screen app. Keep cards compact: today's check-ins share this first screen.
 2. **Calm, not a slot machine.** No confetti, sounds, badges or pop-ups. Finishing a node gets one plain line ("Finished: Run a mile without stopping. +40 XP") and the next node to choose from.
 3. **Effort areas look different on purpose.** No XP, points, numbers that grade, percentages or progress bars there. Effort is said in words: "5 of the last 7 days", "Started 12 days ago". See [game-rules.md](game-rules.md) invariant 1.
 4. **Nothing goes down on screen.** No red, no "missed", no broken-streak language, no counters that reset. A gap simply isn't mentioned.
-5. **Thumb-sized.** Tap targets at least 44px. The main actions sit in the bottom half of the screen.
+5. **Thumb-sized.** Tap targets at least 44px. The main actions sit in the bottom half of the screen. An action that can't be undone (Finish) is the filled button. The one beside it that can be undone (Shelve) is outlined, with at least 0.75rem between them.
 6. **Plain words.** Rob's writing rules: short, specific, no em dashes. Sentence case. No emoji in headings.
 
 ## Banned words
@@ -31,7 +31,7 @@ Empty (first run, nothing added yet: say what to do next), the 3-active cap reac
 - Enter saves: the save button is the form's first submit button.
 - Every page links home: the app has no back button.
 - Numbers use a text field with `inputmode="numeric"`, so the iPhone shows the number pad and the server does the checking.
-- **Reading:** "from an area" means the area's name on `/` links straight to its add-branch form (B-149). There's no separate area page until the tree view.
+- **Reading:** "from an area" means the area's name on `/areas` (All areas, linked from the home screen) links straight to its add-branch form (B-149; moved off `/` in B-150). B-152 replaces All areas with the tree.
 
 ## Look
 
