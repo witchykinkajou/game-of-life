@@ -18,7 +18,13 @@
 ```
 src/
   index.ts        Hono app: mounts routes and middleware, nothing else
-  game/           pure game logic, no I/O: states, targets, XP, levels, config.ts
+  game/           pure game logic, no I/O
+    config.ts     every game number: time zone, active cap, window limit, XP sizes, level curve
+    areas.ts      area modes
+    dates.ts      local dates in Rob's time zone, and day arithmetic
+    nodes.ts      node states, start, shelve, finish, a new branch's states
+    targets.ts    rolling and total target progress
+    xp.ts         XP awards, total XP, character level
   db/             typed D1 queries, one file per table group
   routes/         pages and API handlers
   views/          Hono JSX components and layout
@@ -36,7 +42,7 @@ Rules:
 
 - **Game logic is pure.** Everything in [game-rules.md](game-rules.md) is decided in `src/game/` by functions that take plain data and return plain data. Routes load data, call `src/game/`, and save the result. That's what makes the invariants testable without a database.
 - **One way into the database.** Only `src/db/` runs SQL. Every query is parameterised.
-- **Times.** Store instants as ISO-8601 UTC text. A check-in's day is a local date (`YYYY-MM-DD`) in Rob's time zone, `America/Detroit`, set in `src/game/config.ts`. A check-in just after midnight counts for the new day.
+- **Times.** Store instants as ISO-8601 UTC text. A check-in's day is a local date (`YYYY-MM-DD`) in Rob's time zone, `America/Detroit`, set in `src/game/config.ts`. A check-in just after midnight counts for the new day. `localDate` in `src/game/dates.ts` is the only way an instant becomes a local date, and day arithmetic on `YYYY-MM-DD` strings uses `addDays` and `daysBetween` from the same file. Routes and `src/db/` never take a day by slicing an ISO string: that gives the UTC date, which is the wrong day every evening in Detroit.
 
 ## Bindings and secrets
 
@@ -59,6 +65,7 @@ Proposed for the rest of the core loop:
 
 - `branches`: id, area_id, name, goal, reward, deadline, created_at
 - `nodes`: id, branch_id, position, title, finish_line, target_kind, target_tracker_id, target_count, target_window_days, xp, reward, state, started_at, finished_at
+- The days each node was active (one row per start, with the day it was shelved or null): a target counts only check-ins on those days (game-rules.md § Node states), so `targetProgress` takes them as `activeSpans`. A single `started_at` isn't enough once a node is shelved and started again.
 - `trackers`: id, slug, label, created_at
 - `checkins`: id, tracker_id, day, source, created_at, unique on (tracker_id, day)
 - `xp_events`: id, node_id, amount (check amount > 0), reason, created_at. Append-only.
