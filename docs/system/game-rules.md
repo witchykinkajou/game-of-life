@@ -44,6 +44,26 @@
 - **Reading:** a target counts only check-ins on days its node was active, from each start through the day it was shelved, both days included. Check-ins from before the first start or while it was shelved don't count, for `rolling` or `total`. (SPEC rule 5: data only checks off progress on active nodes.) So a level that shares a tracker with the level before it starts from 0.
 - **Reading:** in the core loop, a node is finished only by Rob's tap. A met target shows as met ("Target reached"), and Rob taps Finish. Nothing finishes a node by itself.
 
+## Writing good nodes
+
+These are guidelines, not invariants. No test can check them. They apply to every node, whether Rob writes it, the AI drafts it from a goal, or the Sunday review suggests it. Source: the "a good skill has a verb" rule of thumb from [Keys to meaningful skill trees](https://gdkeys.com/keys-to-meaningful-skill-trees/).
+
+**The verb test:** finishing a node should leave Rob able to do something new. Before a node goes into a branch, ask: what new verb does finishing it give Rob?
+
+| Kind | What it does | Example |
+|---|---|---|
+| Weak | Makes a number bigger and nothing else | "Walk 25 minutes instead of 20" |
+| OK | Turns something into a regular habit | "Walk 20 minutes, 3 of the last 7 days, for 2 weeks" |
+| Strong | Leaves a new ability or a new kind of action behind | "Run a 5K without stopping", "Cook a family dinner without a recipe" |
+
+- **Every branch needs at least one strong node, and its goal node should be strong.** A branch made only of bigger numbers is a habit tracker, not a tree.
+- **Weak and OK nodes are bridges.** They're fine between strong nodes, and as the almost-too-easy level 1 that SPEC.md asks for. They shouldn't come one after another for a whole branch.
+- **Effort areas pass the test with an effort verb, never an outcome.** "Host friends for dinner", "Ask Dad about his first job" and "Lead one small-group discussion" pass. "Feel more connected" fails twice: it has no verb, and it grades an outcome (invariant 1).
+- **Nothing basic is locked behind a node.** Check-ins, trackers and shelving work from day one. Nodes add things to do. They never give back something the app held back.
+- **Shelving stays free.** Unlike the article's paid respec, changing course costs nothing and keeps everything counted (SPEC rules 3 and 4).
+
+When the AI drafts a branch, it names each level's verb in one line so Rob can see the test was applied. Any level that fails gets flagged, not silently kept.
+
 ## XP and levels
 
 All numbers live in one file, `src/game/config.ts` (built in B-148), and nowhere else.
