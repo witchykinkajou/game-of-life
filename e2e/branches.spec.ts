@@ -63,6 +63,7 @@ test("a tracker saved before is offered when the next branch is added", async ({
     maxRedirects: 0,
   });
   expect(saved.status()).toBe(303);
+  expect(saved.headers()["location"]).toMatch(/^\/branches\/\d+$/);
   await page.goto("/areas/money/branches/new");
   const labels = await page.locator("datalist#trackers option").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("value")));
   expect(labels).toContain("Logged spending");

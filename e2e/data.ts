@@ -12,4 +12,6 @@ export async function addBranch(request: APIRequestContext, area: string, name: 
   });
   const res = await request.post(`/areas/${area}/branches`, { form, maxRedirects: 0 });
   expect(res.status()).toBe(303);
+  // A signed-out request gets a 303 too, to /sign-in.
+  expect(res.headers()["location"]).toMatch(/^\/branches\/\d+$/);
 }

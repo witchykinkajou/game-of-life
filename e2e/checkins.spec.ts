@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { addBranch } from "./data";
 import { noHorizontalScroll, onFirstScreen } from "./page";
+import { SHORTCUT_HEADERS } from "./secrets";
 import { reportShots } from "./shots";
 
 // One story, in order. It starts with nothing active, and afterAll shelves
@@ -164,7 +165,7 @@ test.describe("without the script", () => {
 test("a page left open catches up when the app comes back to the front", async ({ page, request }) => {
   await page.goto("/");
   await expect(checkInButton(page, PRAY)).toBeVisible();
-  expect((await request.post("/api/checkins", { data: { tracker: "prayed-before-breakfast" } })).status()).toBe(201);
+  expect((await request.post("/api/checkins", { data: { tracker: "prayed-before-breakfast" }, headers: SHORTCUT_HEADERS })).status()).toBe(201);
   await mark(page);
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await updatedInPlace(page);
@@ -176,10 +177,10 @@ test("a Shortcut check-in shows on the home screen, and three trackers fit the f
   await page.getByRole("button", { name: "Shelve: Clear the hall table" }).click();
   await page.getByRole("button", { name: "Start: Stretch after work" }).click();
 
-  const res = await request.post("/api/checkins", { data: { tracker: STRETCH_CODE } });
+  const res = await request.post("/api/checkins", { data: { tracker: STRETCH_CODE }, headers: SHORTCUT_HEADERS });
   expect(res.status()).toBe(201);
   expect(await res.text()).toBe(`${STRETCH}: checked in for today.`);
-  expect((await request.post("/api/checkins", { data: { tracker: STRETCH_CODE } })).status()).toBe(200);
+  expect((await request.post("/api/checkins", { data: { tracker: STRETCH_CODE }, headers: SHORTCUT_HEADERS })).status()).toBe(200);
 
   await page.goto("/");
   await expect(inButton(page, STRETCH)).toBeVisible();

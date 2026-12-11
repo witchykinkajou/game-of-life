@@ -21,6 +21,7 @@ import {
   today,
   xpTotal,
 } from "../helpers/play";
+import { shortcutAuth } from "../helpers/request";
 
 beforeEach(clearPlay);
 
@@ -73,7 +74,7 @@ async function tapUndo(tracker: string): Promise<Response> {
 }
 
 async function api(body: string, contentType = "application/json"): Promise<{ status: number; text: string; type: string | null }> {
-  const res = await app.request("/api/checkins", { method: "POST", headers: { "content-type": contentType }, body }, env);
+  const res = await app.request("/api/checkins", { method: "POST", headers: { "content-type": contentType, authorization: shortcutAuth() }, body }, env);
   return { status: res.status, text: await res.text(), type: res.headers.get("content-type") };
 }
 

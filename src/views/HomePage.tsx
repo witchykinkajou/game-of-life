@@ -144,6 +144,12 @@ export function HomePage({ data, refusal }: { data: HomeData; refusal: string | 
           </a>
         </div>
       ) : null}
+      {/* ui.md principle 5 reading (B-153): at the very bottom, so the first screen doesn't change. */}
+      <form class="sign-out" method="post" action="/sign-out">
+        <button class="button secondary" type="submit">
+          Sign out
+        </button>
+      </form>
     </Layout>
   );
 }

@@ -427,6 +427,11 @@ fieldset.level legend {
   margin: 0 0 1rem;
 }
 
+/* Sign out (B-153): the last thing on the home screen, well clear of the cards. */
+.sign-out {
+  margin: 2rem 0 0;
+}
+
 /* Today's check-ins (B-151): one row per tracker, on one line. The tracker
    button takes the room and wraps a long label inside itself; Undo keeps its
    size beside it. */

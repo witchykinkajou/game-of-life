@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { areas } from "./routes/areas";
+import { auth, requireSignIn } from "./routes/auth";
 import { branches } from "./routes/branches";
 import { checkins } from "./routes/checkins";
 import { errorResponse, notFoundResponse } from "./routes/errors";
@@ -8,6 +9,9 @@ import { nodes } from "./routes/nodes";
 
 const app = new Hono<{ Bindings: Env }>();
 
+// First, before every route: sign-in (architecture.md § Shape, "Everything is behind sign-in").
+app.use(requireSignIn);
+app.route("/", auth);
 app.route("/", home);
 app.route("/", areas);
 app.route("/", branches);

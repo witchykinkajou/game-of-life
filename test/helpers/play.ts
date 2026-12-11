@@ -5,7 +5,7 @@ import { createBranch, getBranch, type NewLevel } from "../../src/db/branches";
 import { trackerSlug } from "../../src/db/trackers";
 import { localDate } from "../../src/game/dates";
 import { initialStates } from "../../src/game/nodes";
-import app from "../../src/index";
+import { signedIn } from "./request";
 
 // Shared by the route tests for the home screen and the node moves.
 
@@ -57,12 +57,12 @@ function unescape(html: string): string {
 }
 
 export async function get(path: string): Promise<{ status: number; html: string }> {
-  const res = await app.request(path, {}, env);
+  const res = await signedIn(path);
   return { status: res.status, html: unescape(await res.text()) };
 }
 
 export async function post(path: string): Promise<Response> {
-  return app.request(path, { method: "POST" }, env);
+  return signedIn(path, { method: "POST" });
 }
 
 export async function move(action: "start" | "shelve" | "finish", id: number): Promise<Response> {

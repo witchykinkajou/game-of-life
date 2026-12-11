@@ -1,13 +1,13 @@
 import { env } from "cloudflare:workers";
 import { expect, it, vi } from "vitest";
-import app from "../../src/index";
+import { signedIn } from "../helpers/request";
 
 // Its own file: it drops a table, and storage is shared by the tests in a file.
 it("shows one plain sentence, a Try again link and no stack trace when the database fails", async () => {
   const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
   await env.DB.prepare("DROP TABLE areas").run();
 
-  const res = await app.request("/?q=private", {}, env);
+  const res = await signedIn("/?q=private");
   const html = await res.text();
   expect(res.status).toBe(500);
   expect(html).toContain("<p>Something went wrong.</p>");

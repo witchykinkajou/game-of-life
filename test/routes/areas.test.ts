@@ -1,9 +1,8 @@
-import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import app from "../../src/index";
+import { signedIn } from "../helpers/request";
 
 async function getAreas(): Promise<{ status: number; html: string }> {
-  const res = await app.request("/areas", {}, env);
+  const res = await signedIn("/areas");
   return { status: res.status, html: await res.text() };
 }
 
