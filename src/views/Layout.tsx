@@ -1,8 +1,9 @@
 import type { Child } from "hono/jsx";
 
-type Props = { title?: string; children: Child };
+/** `script`: a file in public/ the page loads, deferred. Only the home screen has one. */
+type Props = { title?: string; script?: string; children: Child };
 
-export function Layout({ title, children }: Props) {
+export function Layout({ title, script, children }: Props) {
   return (
     <html lang="en">
       <head>
@@ -20,6 +21,7 @@ export function Layout({ title, children }: Props) {
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="icon" type="image/png" href="/icon-192.png" />
         <link rel="stylesheet" href="/app.css" />
+        {script === undefined ? null : <script src={script} defer />}
       </head>
       <body>
         <main>{children}</main>

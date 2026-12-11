@@ -11,12 +11,18 @@
     {
       "binding": "DB",
       "database_name": "game-of-life",
-      // Placeholder. Rob replaces it with the real id when he creates the database
-      // at deploy time (runbook.md § Deploy). Local dev and tests ignore it.
+      // Placeholder. At the first deploy, runbook.md § Deploy step 1 swaps in the
+      // real id. Local dev and tests ignore it.
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"
     }
   ],
+  // Sign-in (B-153). Typed as strings by `wrangler types`; the app still refuses
+  // every request while any is missing (src/auth/session.ts readSecrets). Local
+  // values: .dev.vars, copied from .dev.vars.example. Deployed: wrangler secret put.
+  "secrets": {
+    "required": ["APP_PASSPHRASE", "SHORTCUT_TOKEN", "SESSION_SECRET"]
+  },
   // A privacy limit, not a feature (privacy.md § Logs). Without this block a
   // deployed Worker logs every request: URL, headers, IP. Keep console output
   // only (the onError line), no invocation logs, no traces.

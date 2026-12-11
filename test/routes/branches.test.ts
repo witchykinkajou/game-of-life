@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import app from "../../src/index";
+import { signedIn } from "../helpers/request";
 
 type Level = Partial<Record<"title" | "finish" | "tracker" | "count" | "kind" | "window" | "reward" | "xp", string>>;
 
@@ -19,12 +19,12 @@ function unescape(html: string): string {
 }
 
 async function get(path: string): Promise<{ status: number; html: string }> {
-  const res = await app.request(path, {}, env);
+  const res = await signedIn(path);
   return { status: res.status, html: unescape(await res.text()) };
 }
 
 async function post(path: string, body: URLSearchParams): Promise<Response> {
-  return app.request(path, { method: "POST", body }, env);
+  return signedIn(path, { method: "POST", body });
 }
 
 async function count(sql: string): Promise<number> {
@@ -370,9 +370,9 @@ describe("the add-branch form", () => {
   });
 });
 
-describe("GET /", () => {
+describe("GET /areas", () => {
   it("links each area to its add-branch form", async () => {
-    const { html } = await get("/");
+    const { html } = await get("/areas");
     expect(html).toContain('<a href="/areas/physical-health/branches/new">Physical health</a>');
     expect(html).toContain('<a href="/areas/faith-and-spirituality/branches/new">Faith and spirituality</a>');
   });

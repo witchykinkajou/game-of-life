@@ -8,7 +8,7 @@
 - **Branch:** a path toward one goal inside one area. An ordered list of nodes. The last node is the goal. May carry the goal in words, a reward (text only) and a deadline. **Reading:** the goal in words is optional. Left blank, the branch name is the goal (in effort areas the goal names the branch, SPEC.md § Goals become branches).
 - **Node:** one level of a branch. A title, a finish line in plain words, an optional target, an optional reward (text only), and XP if its area is `full`.
 - **Tracker:** a yes/no thing that can be checked in: "Prayed", "Wrote today", "Walked 20 minutes". Later, data sources check trackers in too. Trackers belong to no area: any node can count any tracker. **Reading:** a tracker is known by its slug, made from its label (lowercase letters and digits, hyphens between words), so "Walked 20 minutes" and "walked 20 minutes" are one tracker, labelled as first typed. A label with no letters or digits is refused.
-- **Check-in:** one tracker on one local date.
+- **Check-in:** one tracker on one local date. **Reading:** a tap in the app or a Shortcut run (`POST /api/checkins`) records today's local date for any tracker that exists, even one no active node counts right now, so a Shortcut keeps working after its node is shelved. It still counts only on days its node was active (Node states), and the Shortcut's reply says when no active node counts it. A check-in never creates a tracker. (B-151)
 - **Target:** what a node counts: a tracker, a count and a kind. `rolling`: at least N check-ins in the last W days (W at most 28, N at most W). `total`: at least N check-ins since the node was started. **Reading:** a target is all or nothing: a tracker, a count and a kind (and a window if `rolling`), or none of them. A node with no target has only its finish line.
 - **XP event:** one award of XP, with an amount, a reason and a time. Total XP is the sum of all XP events.
 - **Character level:** a function of total XP.
@@ -33,6 +33,8 @@
 6. **One check-in per tracker per day.** A second tap the same day changes nothing and says it's already in. A check-in can be removed the same day (a mis-tap), never after.
 7. **Anything manual takes under 5 seconds.** A check-in is one tap from the home screen or one Shortcut run, with no form. (SPEC rule 1)
 
+**Reading:** Undo removes the check-in for today's local date, whatever made it, and nothing older. With nothing in today, it changes nothing and says "Nothing to undo today." Undo never touches an XP event: a node already finished stays done and keeps its XP (invariant 2). (B-151)
+
 ## Node states
 
 `locked` → `available` → `active` → `done`, and `active` → `shelved` → `active`.
@@ -43,6 +45,10 @@
 - Shelving keeps everything the node counted. Starting it again picks up where it left off.
 - **Reading:** a target counts only check-ins on days its node was active, from each start through the day it was shelved, both days included. Check-ins from before the first start or while it was shelved don't count, for `rolling` or `total`. (SPEC rule 5: data only checks off progress on active nodes.) So a level that shares a tracker with the level before it starts from 0.
 - **Reading:** in the core loop, a node is finished only by Rob's tap. A met target shows as met ("Target reached"), and Rob taps Finish. Nothing finishes a node by itself.
+- **Reading:** a shelved node is listed on the home screen with the available ones, marked "Shelved", with Start. Starting it again is the same move as starting an available node, cap included. (B-150)
+- **Reading:** a node with no target says how long ago it was first started ("Started 12 days ago"), shelved days included. Shelving and starting it again never resets the count (invariant 3). (B-150)
+- **Reading:** a `total` target never shows past its count: 9 check-ins on a 6-day target show "6 of 6" and "Target reached". A `rolling` target shows the days counted in its window ("4 of the last 7 days"), which can be past its count. (B-150)
+- **Reading:** Finish has no confirm step, because the issue named none. A mis-tapped Finish stays done and keeps its XP (invariant 2). Rob decides (TODO.md). (B-150)
 
 ## Writing good nodes
 
@@ -77,7 +83,11 @@ All numbers live in one file, `src/game/config.ts` (built in B-148), and nowhere
 
 **Reading:** a `full` node with no XP, or 0, gives no XP event rather than a zero event (invariant 2).
 
-The rules above are pure functions in `src/game/` (`nodes.ts`, `targets.ts`, `xp.ts`, `dates.ts`), each invariant tested by name in `test/game/`.
+**Reading:** a node's card shows "+N XP" only when finishing it would write an XP event (`xpForFinishing`). An effort or undecided node never shows XP, whatever its row holds. The "Finished" line shows XP only in a `full` area (`xpShown`), even for XP earned before an area's mode changed. (B-150)
+
+**In the database too:** `xp_events` refuses an amount of 0 or less, refuses any UPDATE or DELETE (two triggers), and holds one finishing event per node (migration 0003).
+
+The rules above are pure functions in `src/game/` (`nodes.ts`, `targets.ts`, `xp.ts`, `dates.ts`, `checkins.ts`), each invariant tested by name in `test/game/`.
 
 ## Not in the core loop
 

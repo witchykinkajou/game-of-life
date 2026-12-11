@@ -8,11 +8,11 @@ On Rob's iPhone, launched from the home screen like an app. **390px is the main 
 
 ## Principles
 
-1. **Check-ins first.** The home screen shows today's one-tap check-ins and the active nodes without scrolling at 390px. A check-in is one tap, with no confirm step and no form.
+1. **Check-ins first.** The home screen shows today's one-tap check-ins and the active nodes without scrolling at 390px. A check-in is one tap, with no confirm step and no form. "Without scrolling" is measured at 390 x 797: the iPhone screen less the status bar, which sits above the page in the home-screen app. Keep cards compact: today's check-ins share this first screen. **Reading (B-151):** today's check-ins sit directly under the level header and any notice (and the next node after a finish), above Active, so they are on the first screen in every state. One row per tracker, 44px, on one line: the tracker button (outlined; tinted with "· In" once it's in today) and, when in, an outlined Undo beside it. A long tracker label wraps inside its button. Three active cards and their check-ins don't all fit in 797px. When they don't, the check-ins win: every active card's title is on the first screen, and the last card's buttons may need a scroll. With a notice showing as well (a refused Start at the cap), the last card's title may need a scroll too.
 2. **Calm, not a slot machine.** No confetti, sounds, badges or pop-ups. Finishing a node gets one plain line ("Finished: Run a mile without stopping. +40 XP") and the next node to choose from.
 3. **Effort areas look different on purpose.** No XP, points, numbers that grade, percentages or progress bars there. Effort is said in words: "5 of the last 7 days", "Started 12 days ago". See [game-rules.md](game-rules.md) invariant 1.
 4. **Nothing goes down on screen.** No red, no "missed", no broken-streak language, no counters that reset. A gap simply isn't mentioned.
-5. **Thumb-sized.** Tap targets at least 44px. The main actions sit in the bottom half of the screen.
+5. **Thumb-sized.** Tap targets at least 44px. The main actions sit in the bottom half of the screen. An action that can't be undone (Finish) is the filled button. The one beside it that can be undone (Shelve) is outlined, with at least 0.75rem between them. **Reading (B-153):** Sign out is an outlined button at the very bottom of the home screen, below Available and the empty state, so the first screen doesn't change.
 6. **Plain words.** Rob's writing rules: short, specific, no em dashes. Sentence case. No emoji in headings.
 
 ## Banned words
@@ -22,16 +22,16 @@ On Rob's iPhone, launched from the home screen like an app. **390px is the main 
 
 ## States every screen handles
 
-Empty (first run, nothing added yet: say what to do next), the 3-active cap reached, long titles (wrap, never overflow), and an error from the server (one plain sentence, and the tap can be retried; a page that fails to load shows a "Try again" link, because the home-screen app has no reload button).
+Empty (first run, nothing added yet: say what to do next), the 3-active cap reached, long titles (wrap, never overflow), and an error from the server (one plain sentence, and the tap can be retried; a page that fails to load shows a "Try again" link, because the home-screen app has no reload button). The home screen also handles being left open: when the app comes back to the foreground it fetches itself again, so a check-in never shows "In" for yesterday. **Reading (B-153):** a missing secret shows one sentence and a "Try again" link to `/`, with no passphrase field. If the session ends while the home screen is open, the next tap, or the app coming back to the front, shows the sign-in form in place of the home screen. That tap isn't saved, and signing in lands back on `/`.
 
 ## Forms
 
 - Every control has a visible label. Optional fields say "(optional)".
 - Errors come from the server, next to the field, in the normal text colour. A page with errors opens with one sentence linking to the first. The form has `novalidate`, so there are no browser pop-ups.
 - Enter saves: the save button is the form's first submit button.
-- Every page links home: the app has no back button.
+- Every page links home: the app has no back button. **Reading (B-153):** the sign-in page is the exception, since nothing else opens while signed out. It has one field, so its one error sits under the field with no summary sentence above it.
 - Numbers use a text field with `inputmode="numeric"`, so the iPhone shows the number pad and the server does the checking.
-- **Reading:** "from an area" means the area's name on `/` links straight to its add-branch form (B-149). There's no separate area page until the tree view.
+- **Reading:** "from an area" means the area's name on `/areas` (All areas, linked from the home screen) links straight to its add-branch form (B-149; moved off `/` in B-150). B-152 replaces All areas with the tree.
 
 ## Look
 
