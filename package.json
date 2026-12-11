@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm e2e",
-    "typecheck": "wrangler types && tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "typecheck": "wrangler types && tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.client.json",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "e2e": "playwright test --project=390 && playwright test --project=1280",

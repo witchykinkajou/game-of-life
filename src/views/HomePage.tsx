@@ -1,8 +1,9 @@
-import type { ActiveCard, HomeData, StartCard } from "../routes/home-data";
+import type { ActiveCard, CheckInButton, HomeData, StartCard } from "../routes/home-data";
 import { Layout } from "./Layout";
 
-// The home screen: level and XP, the active nodes, then what can be started.
-// ui.md principle 1: the active nodes fit on the first screen at 390px.
+// The home screen: level and XP, today's check-ins, the active nodes, then what
+// can be started. ui.md principle 1: check-ins first, and with the active nodes
+// on the first screen at 390 x 797.
 
 /** A button that says its word, and names its node to screen readers: "Finish: Walk 20 minutes". */
 function MoveButton({ id, action, label, title, secondary = false }: { id: number; action: "start" | "finish" | "shelve"; label: string; title: string; secondary?: boolean }) {
@@ -34,6 +35,33 @@ function ActiveNode({ node }: { node: ActiveCard }) {
   );
 }
 
+/**
+ * One tracker: one tap checks it in, with no confirm (invariant 7). Once it's
+ * in, the button says so and Undo sits beside it (invariant 6). Plain forms;
+ * public/checkins.js posts them without a reload. `data-checkin` names the
+ * tracker so the script can put focus back on it.
+ */
+function CheckInRow({ item }: { item: CheckInButton }) {
+  const path = `/checkins/${String(item.trackerId)}`;
+  const tracker = String(item.trackerId);
+  return (
+    <li class="checkin">
+      <form method="post" action={path} data-checkin={tracker}>
+        <button class={item.inToday ? "checkin-button is-in" : "checkin-button"} type="submit">
+          {item.inToday ? `${item.label} · In` : item.label}
+        </button>
+      </form>
+      {item.inToday ? (
+        <form method="post" action={`${path}/undo`} data-checkin={tracker}>
+          <button class="button secondary undo" type="submit" aria-label={`Undo: ${item.label}`}>
+            Undo
+          </button>
+        </form>
+      ) : null}
+    </li>
+  );
+}
+
 function StartNode({ node }: { node: StartCard }) {
   const meta = [node.branchName, node.xp === null ? null : `+${String(node.xp)} XP`, node.shelved ? "Shelved" : null].filter((part) => part !== null);
   return (
@@ -49,11 +77,11 @@ function StartNode({ node }: { node: StartCard }) {
 
 /** `refusal`: a move src/game/ refused, shown in place of the finished line. */
 export function HomePage({ data, refusal }: { data: HomeData; refusal: string | null }) {
-  const { level, finished, active, available } = data;
+  const { level, finished, checkIns, active, available } = data;
   const notice = refusal ?? finished?.line ?? null;
   const next = refusal === null ? (finished?.next ?? null) : null;
   return (
-    <Layout>
+    <Layout script="/checkins.js">
       <header class="player">
         <h1>{`Level ${String(level.level)}`}</h1>
         {/* Temporary until B-152: its "Tree" link replaces this one. */}
@@ -72,6 +100,16 @@ export function HomePage({ data, refusal }: { data: HomeData; refusal: string | 
         <ul class="cards">
           <StartNode node={next} />
         </ul>
+      )}
+      {checkIns.length === 0 ? null : (
+        <section aria-labelledby="today-heading">
+          <h2 id="today-heading">Today</h2>
+          <ul class="checkins">
+            {checkIns.map((item) => (
+              <CheckInRow item={item} />
+            ))}
+          </ul>
+        </section>
       )}
       {active.length === 0 ? null : (
         <section aria-labelledby="active-heading">

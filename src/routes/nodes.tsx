@@ -2,26 +2,18 @@ import { Hono, type Context } from "hono";
 import { getPlayNode, saveFinish, saveShelve, saveStart } from "../db/nodes";
 import { localDate } from "../game/dates";
 import { finishNode, shelveNode, startNode } from "../game/nodes";
-import { HomePage } from "../views/HomePage";
-import { loadHome } from "./home-data";
+import { refuse, type AppEnv } from "./refuse";
 
 // Start, shelve and finish. Each loads the node, asks src/game/, and saves
 // what it decided. A refusal shows the home screen with its message (409);
 // a move that's saved, or lost to a second tap, goes back home (303). A finish
 // goes to `/?finished=<id>`, and so does a second tap on Finish.
 
-type AppEnv = { Bindings: Env };
-
 export const nodes = new Hono<AppEnv>();
 
 function nodeId(c: Context<AppEnv>): number | null {
   const id = Number(c.req.param("id"));
   return Number.isSafeInteger(id) ? id : null;
-}
-
-async function refuse(c: Context<AppEnv>, message: string): Promise<Response> {
-  const data = await loadHome(c.env.DB, localDate(new Date()), null);
-  return c.html(<HomePage data={data} refusal={message} />, 409);
 }
 
 nodes.post("/nodes/:id{[0-9]+}/start", async (c) => {

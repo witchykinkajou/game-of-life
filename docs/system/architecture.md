@@ -7,7 +7,7 @@
 - **Runtime:** one Cloudflare Worker, TypeScript, [Hono](https://hono.dev) for routing.
 - **Pages:** server-rendered with Hono JSX. No client framework and no bundler beyond what Wrangler does. A few lines of plain client script are fine where a tap must not reload the page.
 - **Data:** Cloudflare D1 (SQLite). Schema changes are numbered SQL files in `migrations/`, applied with `wrangler d1 migrations apply DB --local` in dev (`pnpm db:migrate:local`) and before each Playwright run (`pnpm e2e` runs once per width, each on a fresh `.wrangler/e2e`), and with `applyD1Migrations` from `@cloudflare/vitest-plugin` in vitest. All three read the same `migrations/` folder.
-- **Static files:** Workers static assets from `public/`: CSS, the web app manifest, icons. The app is saved to the iPhone home screen, so it needs a manifest and an apple-touch-icon.
+- **Static files:** Workers static assets from `public/`: CSS, the web app manifest, icons, and `checkins.js`, the one client script (plain JS served as is, no data, checked by `tsconfig.client.json`). The app is saved to the iPhone home screen, so it needs a manifest and an apple-touch-icon.
 - **Later, not now:** Cron Triggers for daily pulls, the Claude API for the game master, webhook routes for Strava. Each comes with its own issue.
 - **Tooling:** pnpm, Node 26, Wrangler as a dev dependency (never a global install), vitest with `@cloudflare/vitest-plugin` (the renamed `@cloudflare/vitest-pool-workers`) so tests run in the Workers runtime against a local D1, Playwright for screens, ESLint, `tsc --noEmit`. Types come from `wrangler types`, not `@cloudflare/workers-types`.
 - **Versions:** Hono 4, TypeScript 6.0 (typescript-eslint supports below 6.1), Vitest 4.1. `compatibility_date` is the newest date the installed workerd supports, so dev, tests and deploy run the same runtime.
@@ -23,13 +23,14 @@ src/
     areas.ts      area modes
     dates.ts      local dates in Rob's time zone, and day arithmetic
     nodes.ts      node states, start, shelve, finish, a new branch's states
+    checkins.ts   undoing a check-in: today's only
     targets.ts    rolling and total target progress
     xp.ts         XP awards, total XP, character level
   db/             typed D1 queries, one file per table group
   routes/         pages and API handlers
   views/          Hono JSX components and layout
 migrations/       numbered D1 SQL files
-public/           CSS, manifest, icons
+public/           CSS, manifest, icons, checkins.js
 test/             vitest (unit and integration)
 e2e/              Playwright
 scripts/          check.sh (the gate), night-shift.sh (the kickoff), make-icons.mjs (regenerates the icons in public/)
@@ -66,7 +67,7 @@ Built:
 - `trackers` (migration 0002): `id`, `slug` unique (from the label: lowercase letters and digits joined by hyphens), `label` as first typed, `created_at`.
 - `branches` (migration 0002): `id`, `area_id` (foreign key), `name`, `goal`, `reward`, `deadline` (`YYYY-MM-DD`), `created_at`. Goal, reward and deadline may be null.
 - `nodes` (migration 0002): `id`, `branch_id` (foreign key), `position` (1 and up, unique per branch), `title`, `finish_line`, `target_kind` (`rolling` or `total`), `target_tracker_id` (foreign key), `target_count`, `target_window_days`, `xp` (greater than 0, or null in effort and undecided areas), `reward`, `state` (check: the five states). A check keeps a target all or nothing, and a rolling window at least its count. The 28-day limit lives in `src/game/config.ts`, not SQL.
-- `checkins` (migration 0003): `id`, `tracker_id` (foreign key), `day` (local `YYYY-MM-DD`), `source` (not empty), `created_at`, unique on (`tracker_id`, `day`). Read from B-150, written from B-151.
+- `checkins` (migration 0003): `id`, `tracker_id` (foreign key), `day` (local `YYYY-MM-DD`), `source` (not empty: `app` for a tap in the app, `shortcut` for `POST /api/checkins`), `created_at`, unique on (`tracker_id`, `day`). Read from B-150. Written from B-151 by `INSERT ... ON CONFLICT DO NOTHING`, so a second check-in the same day adds nothing. Removed only for today (Undo).
 - `xp_events` (migration 0003): `id`, `node_id` (foreign key, not null), `amount` (greater than 0), `reason` (check: `node-finished`), `created_at`, unique on (`node_id`, `reason`). Append-only: two triggers abort any UPDATE or DELETE.
 - `active_spans` (migration 0003): `id`, `node_id` (foreign key), `from_day`, `to_day` (local dates; `to_day` null while active, never before `from_day`). One row per start. A partial unique index allows one open span per node. Shelve and finish close it on that day. A target counts only check-ins on these days (game-rules.md § Node states), so `targetProgress` takes them as `activeSpans`. Nodes have no `started_at` or `finished_at`: the spans hold both, and a full node's XP event has the finish time.
 
@@ -76,8 +77,11 @@ Recorded here as each issue adds them.
 
 | Method and path | What | File |
 |---|---|---|
-| `GET /` | the home screen: level and XP, active nodes, available and shelved nodes by area; `?finished=<id>` adds the "Finished" line and, under it, the level that finish made available | `src/routes/home.tsx`, data from `src/routes/home-data.ts` |
+| `GET /` | the home screen: level and XP, today's check-ins (one button per tracker an active node counts), active nodes, available and shelved nodes by area; `?finished=<id>` adds the "Finished" line and, under it, the level that finish made available | `src/routes/home.tsx`, data from `src/routes/home-data.ts` |
 | `GET /areas` | the twelve areas grouped by mode, each linking to its add-branch form (was `/` until B-150). Temporary: goes when B-152's Tree link replaces "All areas" | `src/routes/areas.tsx` |
+| `POST /checkins/:id` | today's check-in from the app (source `app`), 303 to `/`. A second one the same day adds nothing. An unknown tracker gets the 404 page. By id, never the tracker's code (privacy.md § Access) | `src/routes/checkins.tsx` |
+| `POST /checkins/:id/undo` | removes today's check-in only, as decided by `src/game/checkins.ts`, 303 to `/`. If nothing is in today: the home screen with its message, 409 | `src/routes/checkins.tsx` |
+| `POST /api/checkins` | the Shortcut endpoint. Takes JSON `{"tracker": "<code>"}` (the tracker's slug; capitals and spaces are folded to it), source `shortcut`, and replies in one plain-text sentence: 201 new, 200 already in, 404 unknown tracker, 400 bad body. Says when no active node counts the tracker. Never creates a tracker. No auth until B-153 | `src/routes/checkins.tsx` |
 | `POST /nodes/:id/start`, `/shelve`, `/finish` | a move decided by `src/game/nodes.ts`: 303 to `/` (finish, and a second tap on Finish: `/?finished=<id>`). A refusal renders the home screen with its message, 409 | `src/routes/nodes.tsx` |
 | `GET /areas/:slug/branches/new` | the add-branch form | `src/routes/branches.tsx` |
 | `POST /areas/:slug/branches` | saves a branch (303 to its page), or shows the form again: one more row (`intent=add-level`) or the mistakes (422) | `src/routes/branches.tsx` |

@@ -4,6 +4,7 @@ Things the night shift noticed but didn't fix, for Rob. Newest first, under a da
 
 ## 2026-12-10
 
+- A tracker's Shortcut code shows on its branch page, but nothing links to a branch page yet: you see it right after Save, or you work it out from the rule (the tracker's words, lowercase, hyphens). B-152's tree should link each branch, which fixes this.
 - Finish has no confirm step (B-150 named none). A mis-tapped Finish is permanent: the node stays done, its XP event can't be removed (invariant 2), and the next level is unlocked. Shelve sits beside it, outlined, 0.75rem away. If you want a confirm, or a same-day undo that never removes XP, it needs an issue (ui.md's no-confirm rule covers check-ins, not Finish).
 
 ## 2026-12-09

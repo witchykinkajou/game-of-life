@@ -29,12 +29,16 @@ export type StartCard = {
 
 export type AreaGroup = { areaName: string; nodes: StartCard[] };
 
+/** One of today's check-in buttons: a tracker an active node counts. */
+export type CheckInButton = { trackerId: number; label: string; inToday: boolean };
+
 /** After a finish: one line, and the level it made available (ui.md principle 2). */
 export type Finished = { line: string; next: StartCard | null };
 
 export type HomeData = {
   level: LevelProgress;
   finished: Finished | null;
+  checkIns: CheckInButton[];
   active: ActiveCard[];
   available: AreaGroup[];
   hasBranches: boolean;
@@ -65,6 +69,18 @@ function activeCard(
     activeSpans: nodeSpans,
   });
   return { ...card, progress: `${node.target.tracker.label}: ${progressWords(progress)}`, met: progress.met };
+}
+
+/** One button per tracker the active nodes count, in the order of the nodes, each once. */
+function checkInButtons(activeNodes: readonly PlayNode[], today: string, checkinDays: Map<number, string[]>): CheckInButton[] {
+  const buttons: CheckInButton[] = [];
+  for (const node of activeNodes) {
+    if (node.target === null) continue;
+    const { id, label } = node.target.tracker;
+    if (buttons.some((button) => button.trackerId === id)) continue;
+    buttons.push({ trackerId: id, label, inToday: (checkinDays.get(id) ?? []).includes(today) });
+  }
+  return buttons;
 }
 
 function startCard(node: PlayNode): StartCard {
@@ -113,6 +129,7 @@ export async function loadHome(db: D1Database, today: string, finishedId: number
   return {
     level: levelProgress(totalXp(amounts)),
     finished,
+    checkIns: checkInButtons(activeNodes, today, checkinDays),
     active: activeNodes.map((node) => activeCard(node, today, spans, checkinDays)),
     available,
     hasBranches: branchesExist,

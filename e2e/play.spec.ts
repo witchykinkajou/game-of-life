@@ -1,21 +1,10 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { addBranch } from "./data";
 import { noHorizontalScroll, onFirstScreen } from "./page";
 import { reportShots } from "./shots";
 
 // One story, in order: each test picks up the state the last one left.
 test.describe.configure({ mode: "serial" });
-
-type Level = { title: string; finish: string; tracker?: string; count?: string; kind?: "rolling" | "total"; window?: string; xp?: string };
-
-async function addBranch(request: APIRequestContext, area: string, name: string, levels: Level[]): Promise<void> {
-  const form: Record<string, string> = { rows: String(levels.length), name };
-  levels.forEach((level, i) => {
-    form[`kind-${String(i)}`] = "rolling";
-    for (const [key, value] of Object.entries(level)) form[`${key}-${String(i)}`] = value;
-  });
-  const res = await request.post(`/areas/${area}/branches`, { form, maxRedirects: 0 });
-  expect(res.status()).toBe(303);
-}
 
 const active = (page: Page) => page.getByRole("region", { name: "Active" });
 const available = (page: Page) => page.getByRole("region", { name: "Available" });
@@ -46,6 +35,21 @@ test.beforeAll(async ({ request }) => {
   ]);
 });
 
+test.afterAll(async ({ browser }, testInfo) => {
+  // Runs even when a test failed, so no spec after this one starts at the cap.
+  const baseURL = testInfo.project.use.baseURL;
+  if (baseURL === undefined) throw new Error("no baseURL");
+  const page = await browser.newPage({ baseURL });
+  await page.goto("/");
+  const shelve = page.getByRole("button", { name: /^Shelve: / });
+  while ((await shelve.count()) > 0) {
+    const before = await shelve.count();
+    await shelve.first().click();
+    await expect(shelve).toHaveCount(before - 1);
+  }
+  await page.close();
+});
+
 test("starting a node moves it to Active with its progress", async ({ page }, testInfo) => {
   await page.goto("/");
   await expect(active(page)).toHaveCount(0);
@@ -71,7 +75,11 @@ test("at 3 active, a fourth start is refused with a message and nothing changes"
   await expect(active(page).getByRole("listitem")).toHaveCount(3);
   await expect(available(page)).toContainText("Check the balance weekly");
   // ui.md principle 1: the active nodes show without scrolling at 390px.
-  for (const title of ["Walk after lunch", "Call a friend", "Inbox to zero once"]) await onFirstScreen(page, activeCard(page, title));
+  // ui.md principle 1, as read in B-151: today's check-ins, then each active node's title.
+  await onFirstScreen(page, page.getByRole("region", { name: "Today" }));
+  for (const title of ["Walk after lunch", "Call a friend", "Inbox to zero once"]) {
+    await onFirstScreen(page, activeCard(page, title).getByRole("heading", { name: title }));
+  }
   await noHorizontalScroll(page);
   await reportShots(page, testInfo, "B-150-cap");
 });

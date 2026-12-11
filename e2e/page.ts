@@ -5,8 +5,9 @@ export async function noHorizontalScroll(page: Page): Promise<void> {
   expect(overflow).toBe(0);
 }
 
-/** Fails unless the element is on screen without scrolling. */
+/** Fails unless the element is on screen without scrolling. Measures after the stylesheet has loaded. */
 export async function onFirstScreen(page: Page, locator: Locator): Promise<void> {
+  await page.waitForLoadState("load");
   const box = await locator.boundingBox();
   const viewport = page.viewportSize();
   if (box === null || viewport === null) throw new Error("not laid out");

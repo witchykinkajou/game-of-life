@@ -8,7 +8,7 @@ On Rob's iPhone, launched from the home screen like an app. **390px is the main 
 
 ## Principles
 
-1. **Check-ins first.** The home screen shows today's one-tap check-ins and the active nodes without scrolling at 390px. A check-in is one tap, with no confirm step and no form. "Without scrolling" is measured at 390 x 797: the iPhone screen less the status bar, which sits above the page in the home-screen app. Keep cards compact: today's check-ins share this first screen.
+1. **Check-ins first.** The home screen shows today's one-tap check-ins and the active nodes without scrolling at 390px. A check-in is one tap, with no confirm step and no form. "Without scrolling" is measured at 390 x 797: the iPhone screen less the status bar, which sits above the page in the home-screen app. Keep cards compact: today's check-ins share this first screen. **Reading (B-151):** today's check-ins sit directly under the level header and any notice (and the next node after a finish), above Active, so they are on the first screen in every state. One row per tracker, 44px, on one line: the tracker button (outlined; tinted with "· In" once it's in today) and, when in, an outlined Undo beside it. A long tracker label wraps inside its button. Three active cards and their check-ins don't all fit in 797px. When they don't, the check-ins win: every active card's title is on the first screen, and the last card's buttons may need a scroll. With a notice showing as well (a refused Start at the cap), the last card's title may need a scroll too.
 2. **Calm, not a slot machine.** No confetti, sounds, badges or pop-ups. Finishing a node gets one plain line ("Finished: Run a mile without stopping. +40 XP") and the next node to choose from.
 3. **Effort areas look different on purpose.** No XP, points, numbers that grade, percentages or progress bars there. Effort is said in words: "5 of the last 7 days", "Started 12 days ago". See [game-rules.md](game-rules.md) invariant 1.
 4. **Nothing goes down on screen.** No red, no "missed", no broken-streak language, no counters that reset. A gap simply isn't mentioned.
@@ -22,7 +22,7 @@ On Rob's iPhone, launched from the home screen like an app. **390px is the main 
 
 ## States every screen handles
 
-Empty (first run, nothing added yet: say what to do next), the 3-active cap reached, long titles (wrap, never overflow), and an error from the server (one plain sentence, and the tap can be retried; a page that fails to load shows a "Try again" link, because the home-screen app has no reload button).
+Empty (first run, nothing added yet: say what to do next), the 3-active cap reached, long titles (wrap, never overflow), and an error from the server (one plain sentence, and the tap can be retried; a page that fails to load shows a "Try again" link, because the home-screen app has no reload button). The home screen also handles being left open: when the app comes back to the foreground it fetches itself again, so a check-in never shows "In" for yesterday.
 
 ## Forms
 
