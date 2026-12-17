@@ -15,13 +15,26 @@ pnpm dev
 
 `cp -n` copies the made-up local secrets once and never overwrites them. Open http://localhost:8787: you see Sign in. The passphrase is `local test passphrase`. If a page says "Sign-in isn't set up yet: a secret is missing. runbook.md says how to set them.", then `.dev.vars` is missing: stop `pnpm dev`, run the `cp -n` line, start it again, and tap Try again. Sign out is at the very bottom of the home screen.
 
+A night run built in its own worktree is tested from that folder (the report names it), not from `night`: git won't switch to a branch another worktree has checked out.
+
 `pnpm db:migrate:local` lists the new migrations and asks to continue: press Enter. With nothing new it says `No migrations to apply!`.
 
 Local data lives in `.wrangler/state` and survives restarts. Branches can't be edited or deleted in the app yet, and Finish can't be undone (its XP stays). To start over, stop `pnpm dev`, then run `rm -rf .wrangler/state && pnpm db:migrate:local`.
 
+To see every level state on the tree without playing through them, stop `pnpm dev`, then run the app on a throwaway database of invented example branches (`e2e/fixtures/tree.sql`). Your own local data isn't touched:
+
+```
+rm -rf .wrangler/examples
+pnpm exec wrangler d1 migrations apply DB --local --persist-to .wrangler/examples
+pnpm exec wrangler d1 execute DB --local --persist-to .wrangler/examples --file e2e/fixtures/tree.sql
+pnpm exec wrangler dev --persist-to .wrangler/examples
+```
+
+The migrations step asks to continue: press Enter. Sign in with the local passphrase and open http://localhost:8787/tree. When done, stop it and `rm -rf .wrangler/examples`. Never load `tree.sql` into the normal dev database: its three active levels are set with SQL, which skips the 3-active cap.
+
 To read every test name for one part of the app: `pnpm test test/game --reporter=verbose` (use the folder the issue names). Plain `pnpm test` lists only file names when more than one file runs.
 
-Once signed in, to add a branch, tap All areas at the top right, then an area. (When B-152 lands, this link is Tree.) The first `pnpm install` also downloads Playwright's Chromium (a few minutes, once). `scripts/check.sh` ends with `== gate passed`.
+Once signed in, to add a branch, tap Tree at the top right, then an area, then Add a branch. (On an empty home screen, Add a branch opens the area list.) The first `pnpm install` also downloads Playwright's Chromium (a few minutes, once). `scripts/check.sh` ends with `== gate passed`.
 
 ### On the iPhone
 

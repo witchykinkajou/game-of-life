@@ -6,6 +6,7 @@ import { checkins } from "./routes/checkins";
 import { errorResponse, notFoundResponse } from "./routes/errors";
 import { home } from "./routes/home";
 import { nodes } from "./routes/nodes";
+import { tree } from "./routes/tree";
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -17,6 +18,7 @@ app.route("/", areas);
 app.route("/", branches);
 app.route("/", nodes);
 app.route("/", checkins);
+app.route("/", tree);
 app.notFound(notFoundResponse);
 app.onError(errorResponse);
 
