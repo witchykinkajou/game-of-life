@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tonight's night shift, kept alive through usage limits until 06:00.
-# Rob starts it by hand:
+# The maintainer starts it by hand:
 #   cd /Users/rk-work/orca/workspaces/game-of-life/night && caffeinate -i scripts/night-shift.sh
 # The night shift itself never runs this script.
 set -uo pipefail

@@ -5,7 +5,7 @@
 
 export const SESSION_COOKIE = "session";
 
-/** One year. Rob signs in once per device; the app lives on the home screen. */
+/** One year. The player signs in once per device; the app lives on the home screen. */
 export const SESSION_SECONDS = 365 * 24 * 60 * 60;
 
 /** How far in the future an issue time may be, for clocks that differ a little. */

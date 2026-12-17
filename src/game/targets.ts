@@ -45,7 +45,7 @@ export function checkTarget(target: Target): TargetCheck {
  * How far a node's target has come by `today`. Only check-ins on days the node
  * was active count (SPEC rule 5: data only moves active nodes). Each day counts
  * once. A gap never resets anything: a day only stops counting when it leaves a
- * rolling window. This returns counts only: finishing a node is Rob's tap.
+ * rolling window. This returns counts only: finishing a node is the player's tap.
  */
 export function targetProgress(input: {
   target: Target;

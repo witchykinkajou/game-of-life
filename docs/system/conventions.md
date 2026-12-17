@@ -10,7 +10,7 @@
 - JSON bodies are read into a variable annotated `unknown` (`let body: unknown; body = await c.req.json()`), never with a type argument: its generic defaults to `any`, an unchecked cast lint can't see. The read sits in a `try` whose `catch` leads to the route's 400. Each field is narrowed with `typeof`.
 - Ids in a path use `:id{[0-9]+}` plus `Number.isSafeInteger`. Ids in a query string use the same whole-number parser (`wholeNumber` in `src/routes/branch-form.ts`). Route tests send `abc`, `1.5` and a 20-digit id with the route's own method.
 - Errors at boundaries (D1, request parsing) return typed results or a clear HTTP status. No silent catches.
-- In `src/game/`, anything Rob can cause (starting a fourth node, finishing a locked one, a target that can't be met) returns a typed refusal with a reason and a message. Input only a bug can produce (a malformed date, an invalid target, negative XP) throws a `RangeError`. Routes check first, with `checkTarget` and `isLocalDate`, so bad input gives a clear status, never the 500 page.
+- In `src/game/`, anything the player can cause (starting a fourth node, finishing a locked one, a target that can't be met) returns a typed refusal with a reason and a message. Input only a bug can produce (a malformed date, an invalid target, negative XP) throws a `RangeError`. Routes check first, with `checkTarget` and `isLocalDate`, so bad input gives a clear status, never the 500 page.
 - Small functions with plain names. Comments only where the why isn't obvious.
 - D1 rows are parsed, never typed with `.all<T>()` or `.first<T>()` (a hidden cast).
 - A runtime API the installed types don't declare (Vite's `import.meta.glob` in tests) gets a narrow ambient declaration in `test/*.d.ts` whose results are `unknown`, narrowed at runtime. Never declare the hoped-for type. Never add a package only for its types without a Structure review.
@@ -42,12 +42,12 @@ pnpm test               # vitest in the Workers runtime
 pnpm e2e                # Playwright, once per width, its own wrangler dev on port E2E_PORT (default 8799)
 pnpm db:migrate:local   # apply migrations/ to the local dev database
 pnpm cf:typegen         # wrangler types, after any wrangler.jsonc change
-pnpm cf:deploy          # Rob only, never the night shift
+pnpm cf:deploy          # the player only, never the night shift
 ```
 
 ## Commits
 
-Conventional commits with the Linear id: `feat(B-123): add one-tap check-ins`. Types: `feat`, `fix`, `test`, `docs`, `chore`. The body, for Rob a week from now: what changed, why, structure changes (or "none"), what was tested and what wasn't. No real personal data in a message: the repo is public.
+Conventional commits with the Linear id: `feat(B-123): add one-tap check-ins`. Types: `feat`, `fix`, `test`, `docs`, `chore`. The body, for the maintainer a week from now: what changed, why, structure changes (or "none"), what was tested and what wasn't. No real personal data in a message: the repo is public.
 
 ## Cloudflare
 

@@ -4,7 +4,7 @@
 
 ## Where it's used
 
-On Rob's iPhone, launched from the home screen like an app. **390px is the main target.** At 1280px the same screens sit in one centred column (max about 480px wide); no separate desktop layout.
+On the player's iPhone, launched from the home screen like an app. **390px is the main target.** At 1280px the same screens sit in one centred column (max about 480px wide); no separate desktop layout.
 
 ## Principles
 
@@ -13,7 +13,7 @@ On Rob's iPhone, launched from the home screen like an app. **390px is the main 
 3. **Effort areas look different on purpose.** No XP, points, numbers that grade, percentages or progress bars there. Effort is said in words: "5 of the last 7 days", "Started 12 days ago". See [game-rules.md](game-rules.md) invariant 1.
 4. **Nothing goes down on screen.** No red, no "missed", no broken-streak language, no counters that reset. A gap simply isn't mentioned.
 5. **Thumb-sized.** Tap targets at least 44px. The main actions sit in the bottom half of the screen. An action that can't be undone (Finish) is the filled button. The one beside it that can be undone (Shelve) is outlined, with at least 0.75rem between them. **Reading (B-153):** Sign out is an outlined button at the very bottom of the home screen, below Available and the empty state, so the first screen doesn't change.
-6. **Plain words.** Rob's writing rules: short, specific, no em dashes. Sentence case. No emoji in headings.
+6. **Plain words.** The project's writing rules: short, specific, no em dashes. Sentence case. No emoji in headings.
 
 ## Banned words
 

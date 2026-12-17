@@ -1,6 +1,6 @@
-# Runbook: what Rob runs by hand
+# Runbook: what the player runs by hand
 
-<!-- Owner: Human Advocate persona. Every step is exact: commands, clicks, and what Rob should see. -->
+<!-- Owner: Human Advocate persona. Every step is exact: commands, clicks, and what the player should see. -->
 
 ## Testing the night's work
 
@@ -49,7 +49,7 @@ The first line prints the Mac's address, e.g. 192.168.1.20. On the iPhone, open 
 
 ## Deploy
 
-Rob runs this (B-154). The night shift never does. The Cloudflare token, the passphrase and the Shortcut token live only in the Passwords app: never in a file, `.dev.vars`, the Mac's keychain or on a command line.
+The player runs this for their own copy (B-154). The night shift never does. The Cloudflare token, the passphrase and the Shortcut token live only in the Passwords app: never in a file, `.dev.vars`, the Mac's keychain or on a command line.
 
 ### Once: the API token
 
@@ -85,7 +85,9 @@ At `Cloudflare token:` paste the token from Passwords and press Enter. Nothing s
 
    `sed -i '' 's/00000000-0000-0000-0000-000000000000/NEW_ID/' wrangler.jsonc`
 
-   `git diff` shows only the `database_id` line. The id isn't a secret: it's useless without the token. Save it to main through a PR:
+   If you don't live on US Eastern time, also set `TIME_ZONE` in `wrangler.jsonc` to your zone's IANA name (`America/Chicago`, `Europe/London`, `Australia/Sydney`). It decides which day a check-in counts for. A name the app doesn't know refuses every request with "Not set up", so a typo shows at once.
+
+   `git diff` shows only the `database_id` line (and `TIME_ZONE`, if you changed it). The id isn't a secret: it's useless without the token. Save it to main through a PR:
 
    ```
    git switch -c chore/d1-id

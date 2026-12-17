@@ -1,6 +1,6 @@
 # Architecture
 
-<!-- Owner: Architect persona. Rob chose the stack on 2026-12-09. Any structure change (PROJECT.md § Review kinds) is recorded here in the same commit. -->
+<!-- Owner: Architect persona. The maintainer (Rob) chose the stack on 2026-12-09. Any structure change (PROJECT.md § Review kinds) is recorded here in the same commit. -->
 
 ## Stack
 
@@ -21,7 +21,7 @@ src/
   game/           pure game logic, no I/O
     config.ts     every game number: time zone, active cap, window limit, XP sizes, level curve
     areas.ts      area modes, and which modes are scored (`isScored`)
-    dates.ts      local dates in Rob's time zone, and day arithmetic
+    dates.ts      local dates in the player's time zone, and day arithmetic
     nodes.ts      node states, start, shelve, finish, a new branch's states
     checkins.ts   undoing a check-in: today's only
     targets.ts    rolling and total target progress
@@ -48,7 +48,7 @@ Rules:
 - **Writes that touch several rows are one `db.batch`.** D1 runs a batch as one transaction, so one failed statement saves nothing. A later statement finds a row the batch just inserted with a subquery: `(SELECT max(id) FROM branches)` for a new parent (ids are `INTEGER PRIMARY KEY`), or `(SELECT id FROM trackers WHERE slug = ?)` by a unique key. Never `last_insert_rowid()`: from the second child on it is the previous child's id.
 - **A write decided in `src/game/` is guarded.** Every statement in its batch repeats the state the decision saw (`(SELECT state FROM nodes WHERE id = ?) = ?`, and the active count for a start). Inserts are `INSERT ... SELECT ... WHERE <guard>`, so a lost race inserts nothing. The statement that changes the node's state runs last, and its `meta.changes` of 0 means nothing was saved (`{ saved: false }`). A double tap or a second tab never saves twice or breaks a rule.
 - **Foreign keys are enforced**, locally and deployed. A migration that rebuilds a table other tables point to starts with `PRAGMA defer_foreign_keys = on`.
-- **Times.** Store instants as ISO-8601 UTC text. A check-in's day is a local date (`YYYY-MM-DD`) in Rob's time zone, `America/Detroit`, set in `src/game/config.ts`. A check-in just after midnight counts for the new day. `localDate` in `src/game/dates.ts` is the only way an instant becomes a local date, and day arithmetic on `YYYY-MM-DD` strings uses `addDays` and `daysBetween` from the same file. Routes and `src/db/` never take a day by slicing an ISO string: that gives the UTC date, which is the wrong day every evening in Detroit.
+- **Times.** Store instants as ISO-8601 UTC text. A check-in's day is a local date (`YYYY-MM-DD`) in the player's time zone: the `TIME_ZONE` var in `wrangler.jsonc` (any IANA name; left out, `DEFAULT_TIME_ZONE` in `src/game/config.ts`, `America/New_York`). `src/routes/timezone.tsx` runs before every route: it sets the zone for the request, or refuses with 503 when the name isn't one `Intl` knows. A check-in just after midnight counts for the new day. `localDate` in `src/game/dates.ts` is the only way an instant becomes a local date, and day arithmetic on `YYYY-MM-DD` strings uses `addDays` and `daysBetween` from the same file. Routes and `src/db/` never take a day by slicing an ISO string: that gives the UTC date, which is the wrong day every evening in Detroit.
 
 ## Bindings and secrets
 
@@ -56,11 +56,12 @@ Rules:
 |---|---|---|---|
 | `DB` | D1 binding | the database | `wrangler.jsonc`, local in dev and tests |
 | `TEST_MIGRATIONS` | test-only binding | the migration list for `applyD1Migrations` | `vitest.config.ts`, tests only |
+| `TIME_ZONE` | var | the player's time zone, an IANA name; left out, `America/New_York` | `wrangler.jsonc` `vars` |
 | `APP_PASSPHRASE` | secret | the passphrase `POST /sign-in` checks | `.dev.vars` locally, `wrangler secret put` deployed |
 | `SHORTCUT_TOKEN` | secret | the Bearer token `/api/*` checks | same |
 | `SESSION_SECRET` | secret | the HMAC key that signs the session cookie | same |
 
-`wrangler.jsonc` lists the three under `secrets.required`, so `wrangler types` types them and `wrangler deploy` refuses a Worker without them. The app still checks each one on every request (`readSecrets`) and fails closed. Local values go in `.dev.vars`, which git ignores; `.dev.vars.example` holds made-up ones. Tests don't depend on `.dev.vars`: `vitest.config.ts` bindings and the e2e server's `wrangler dev --var` (values from `e2e/secrets.ts`) win over it (checked with a `.dev.vars` of other values in place). With no `.dev.vars`, vitest prints `[vpw:warn] Missing required secrets`, because its `secrets.required` check looks only at `.dev.vars` and the environment. That warning is expected: the tests still get the made-up values. Don't add a `.dev.vars` or env vars to silence it. Rob sets the production values with `wrangler secret put`, before the first deploy ([runbook.md](runbook.md) § Deploy).
+`wrangler.jsonc` lists the three under `secrets.required`, so `wrangler types` types them and `wrangler deploy` refuses a Worker without them. The app still checks each one on every request (`readSecrets`) and fails closed. Local values go in `.dev.vars`, which git ignores; `.dev.vars.example` holds made-up ones. Tests don't depend on `.dev.vars`: `vitest.config.ts` bindings and the e2e server's `wrangler dev --var` (values from `e2e/secrets.ts`) win over it (checked with a `.dev.vars` of other values in place). With no `.dev.vars`, vitest prints `[vpw:warn] Missing required secrets`, because its `secrets.required` check looks only at `.dev.vars` and the environment. That warning is expected: the tests still get the made-up values. Don't add a `.dev.vars` or env vars to silence it. The player sets the production values with `wrangler secret put`, before the first deploy ([runbook.md](runbook.md) § Deploy).
 
 ## Tables
 
@@ -101,4 +102,4 @@ Any unhandled error renders the 500 page (`src/routes/errors.tsx`): one sentence
 
 ## Deploy
 
-Rob deploys, never the night shift: [runbook.md](runbook.md) § Deploy.
+The player deploys their own copy, never the night shift: [runbook.md](runbook.md) § Deploy.

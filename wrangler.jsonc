@@ -4,6 +4,12 @@
   "main": "src/index.ts",
   // The newest date the installed workerd supports, so dev, tests and deploy match.
   "compatibility_date": "2026-12-07",
+  // The player's time zone: a check-in's day and "today" are local dates here.
+  // Any IANA name (America/Chicago, Europe/London, UTC). Left out, it is
+  // America/New_York (src/game/config.ts). An unknown name refuses every request.
+  "vars": {
+    "TIME_ZONE": "America/New_York"
+  },
   "assets": {
     "directory": "./public"
   },

@@ -306,7 +306,7 @@ describe("POST /nodes/:id/finish", () => {
   it("effort areas are never scored: an XP number left on an undecided node is never shown or given", async () => {
     const [id] = await addBranch("hobbies", "Paint", [{ title: "Paint a small canvas" }]);
     if (id === undefined) throw new Error("no level");
-    // As if Rob had moved the area from full to undecided after writing the node.
+    // As if the player had moved the area from full to undecided after writing the node.
     await env.DB.prepare("UPDATE nodes SET xp = 40 WHERE id = ?").bind(id).run();
     expectUnscored(card(section((await get("/")).html, "Available"), "Paint a small canvas"));
     await move("start", id);
@@ -401,7 +401,7 @@ describe("the home screen", () => {
     expect(html).toMatch(/<a [^>]*href="\/tree"[^>]*>Tree<\/a>/);
   });
 
-  it("says the target is reached when it is, and leaves finishing to Rob", async () => {
+  it("says the target is reached when it is, and leaves finishing to the player", async () => {
     const [id] = await addBranch("physical-health", "Get moving", [
       { title: "Walk three times", target: { trackerLabel: "Walked three", kind: "rolling", count: 3, windowDays: 7 } },
     ]);
