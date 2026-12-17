@@ -1,3 +1,4 @@
+import { isStarted } from "../game/branches";
 import { isNodeState, type NodeState } from "../game/nodes";
 import type { Target } from "../game/targets";
 import { toArea, type Area } from "./areas";
@@ -42,6 +43,158 @@ export type Branch = {
   area: Area;
   levels: Level[];
 };
+
+/** A level as an edit leaves it. A started level changes only its words and its place. */
+export type EditedLevel =
+  | { started: true; id: number; title: string; finishLine: string; reward: string | null }
+  | ({ started: false; id: number | null } & NewLevel);
+
+export type BranchEdit = {
+  id: number;
+  name: string;
+  goal: string | null;
+  reward: string | null;
+  deadline: string | null;
+  /** The started levels the edit was decided on, as `startedKey` writes them. */
+  startedKey: string;
+  /** Levels nobody had started, taken out of the branch. */
+  removed: number[];
+  /** Every level the branch keeps, in their new order. */
+  levels: EditedLevel[];
+};
+
+/**
+ * The branch's started levels and their states, "12:done,13:active", by id.
+ * The SQL in saveBranchEdit builds the same text, so an edit saves only if no
+ * level was started, shelved or finished since the form was read.
+ */
+export function startedKey(levels: readonly { id: number; state: NodeState }[]): string {
+  return levels
+    .filter((level) => isStarted(level.state))
+    .sort((a, b) => a.id - b.id)
+    .map((level) => `${String(level.id)}:${level.state}`)
+    .join(",");
+}
+
+const STARTED_KEY = `coalesce((SELECT group_concat(id || ':' || state, ',' ORDER BY id) FROM nodes
+  WHERE branch_id = ? AND state IN ('active', 'shelved', 'done')), '') = ?`;
+
+/**
+ * Saves an edit decided by validateEdit in one batch. Every statement repeats
+ * the started levels it was decided on (architecture.md § Rules, guarded
+ * writes), and the branch row changes last: `saved` is false when a level was
+ * started, shelved or finished in the meantime, and then nothing changed.
+ */
+export async function saveBranchEdit(db: D1Database, edit: BranchEdit, now: Date): Promise<{ saved: boolean }> {
+  const guard = [edit.id, edit.startedKey] as const;
+  const statements: D1PreparedStatement[] = [];
+
+  for (const level of edit.levels) {
+    if (level.started || level.target === null) continue;
+    statements.push(
+      db
+        .prepare(`INSERT INTO trackers (slug, label, created_at) SELECT ?, ?, ? WHERE ${STARTED_KEY} ON CONFLICT (slug) DO NOTHING`)
+        .bind(trackerSlug(level.target.trackerLabel), level.target.trackerLabel, now.toISOString(), ...guard),
+    );
+  }
+  if (edit.removed.length > 0) {
+    statements.push(
+      db
+        .prepare(
+          `DELETE FROM nodes WHERE branch_id = ? AND id IN (${edit.removed.map(() => "?").join(", ")})
+           AND state IN ('locked', 'available') AND ${STARTED_KEY}`,
+        )
+        .bind(edit.id, ...edit.removed, ...guard),
+    );
+  }
+  // Positions are unique per branch: move every level out of the way first.
+  statements.push(db.prepare(`UPDATE nodes SET position = position + 1000 WHERE branch_id = ? AND ${STARTED_KEY}`).bind(edit.id, ...guard));
+
+  edit.levels.forEach((level, index) => {
+    const position = index + 1;
+    if (level.started) {
+      statements.push(
+        db
+          .prepare(`UPDATE nodes SET position = ?, title = ?, finish_line = ?, reward = ? WHERE id = ? AND branch_id = ? AND ${STARTED_KEY}`)
+          .bind(position, level.title, level.finishLine, level.reward, level.id, edit.id, ...guard),
+      );
+      return;
+    }
+    const { target } = level;
+    const fields = [
+      position,
+      level.title,
+      level.finishLine,
+      target?.kind ?? null,
+      target === null ? null : trackerSlug(target.trackerLabel),
+      target?.count ?? null,
+      target?.kind === "rolling" ? target.windowDays : null,
+      level.xp,
+      level.reward,
+      level.state,
+    ];
+    if (level.id === null) {
+      statements.push(
+        db
+          .prepare(
+            `INSERT INTO nodes (branch_id, position, title, finish_line, target_kind, target_tracker_id, target_count, target_window_days, xp, reward, state)
+             SELECT ?, ?, ?, ?, ?, (SELECT id FROM trackers WHERE slug = ?), ?, ?, ?, ?, ? WHERE ${STARTED_KEY}`,
+          )
+          .bind(edit.id, ...fields, ...guard),
+      );
+      return;
+    }
+    statements.push(
+      db
+        .prepare(
+          `UPDATE nodes SET position = ?, title = ?, finish_line = ?, target_kind = ?, target_tracker_id = (SELECT id FROM trackers WHERE slug = ?),
+             target_count = ?, target_window_days = ?, xp = ?, reward = ?, state = ?
+           WHERE id = ? AND branch_id = ? AND state IN ('locked', 'available') AND ${STARTED_KEY}`,
+        )
+        .bind(...fields, level.id, edit.id, ...guard),
+    );
+  });
+
+  statements.push(
+    db
+      .prepare(`UPDATE branches SET name = ?, goal = ?, reward = ?, deadline = ? WHERE id = ? AND ${STARTED_KEY}`)
+      .bind(edit.name, edit.goal, edit.reward, edit.deadline, edit.id, ...guard),
+  );
+  const results = await db.batch(statements);
+  const last = results[results.length - 1];
+  if (last === undefined) throw new TypeError("branches: no result for the edit");
+  return { saved: last.meta.changes === 1 };
+}
+
+/**
+ * Deletes a branch with no done level: its levels, the days they were active,
+ * then the branch, in one batch. Each statement checks again that no level is
+ * done (game/branches.ts deleteBranch), so `saved` is false and nothing goes
+ * if one was finished in the meantime.
+ */
+export async function removeBranch(db: D1Database, id: number): Promise<{ saved: boolean }> {
+  const guard = "NOT EXISTS (SELECT 1 FROM nodes WHERE branch_id = ? AND state = 'done')";
+  const results = await db.batch([
+    db.prepare(`DELETE FROM active_spans WHERE node_id IN (SELECT id FROM nodes WHERE branch_id = ?) AND ${guard}`).bind(id, id),
+    db.prepare(`DELETE FROM nodes WHERE branch_id = ? AND ${guard}`).bind(id, id),
+    db.prepare(`DELETE FROM branches WHERE id = ? AND ${guard}`).bind(id, id),
+  ]);
+  const last = results[2];
+  if (last === undefined) throw new TypeError("branches: no result for the delete");
+  return { saved: last.meta.changes === 1 };
+}
+
+/** Every branch's id, name and area, oldest first: the links on All areas. */
+export async function listBranchNames(db: D1Database): Promise<{ id: number; name: string; areaId: number }[]> {
+  const { results } = await db.prepare("SELECT id, name, area_id FROM branches ORDER BY id").all();
+  return results.map((row) => {
+    const { id, name, area_id } = row;
+    if (typeof id !== "number" || typeof name !== "string" || typeof area_id !== "number") {
+      throw new TypeError("branches: unexpected row shape");
+    }
+    return { id, name, areaId: area_id };
+  });
+}
 
 /**
  * Saves a branch, its levels and any new trackers in one batch: D1 runs a batch

@@ -11,7 +11,16 @@ const available = (page: Page) => page.getByRole("region", { name: "Available" }
 const activeCard = (page: Page, title: string) => active(page).getByRole("listitem").filter({ hasText: title });
 
 async function tap(page: Page, action: "Start" | "Finish" | "Shelve", title: string): Promise<void> {
-  await page.getByRole("button", { name: `${action}: ${title}` }).click();
+  if (action !== "Finish") {
+    await page.getByRole("button", { name: `${action}: ${title}` }).click();
+    return;
+  }
+  // Finish asks first, on its own step, with Finish on the first screen.
+  await page.getByRole("link", { name: `Finish: ${title}` }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Finish this level?" })).toBeVisible();
+  const confirm = page.getByRole("button", { name: `Finish: ${title}` });
+  await onFirstScreen(page, confirm);
+  await confirm.click();
 }
 
 const LONG =

@@ -18,7 +18,8 @@ test("All areas lists the twelve areas under their three headings", async ({ pag
   for (const group of groups) {
     const section = page.getByRole("region", { name: group.heading });
     await expect(section.getByRole("heading", { name: group.heading })).toBeVisible();
-    await expect(section.getByRole("listitem")).toHaveText([...group.areas]);
+    // Each area's own link; its branches, if any, are listed under it.
+    await expect(section.locator(".areas > li > a")).toHaveText([...group.areas]);
   }
   await noHorizontalScroll(page);
   await reportShots(page, testInfo, "B-150-all-areas");

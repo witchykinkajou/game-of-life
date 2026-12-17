@@ -4,7 +4,8 @@ import { HomeLink } from "./HomeLink";
 import { Layout } from "./Layout";
 
 // All areas: the area list that was the home screen until B-150. Each area
-// links to its add-branch form. B-152's tree view takes its place.
+// links to its add-branch form, and lists its branches, each linking to its
+// page (where it can be edited or deleted). B-152's tree view takes its place.
 
 const groups: { mode: AreaMode; heading: string; id: string }[] = [
   { mode: "full", heading: "Full game", id: "group-full" },
@@ -12,7 +13,7 @@ const groups: { mode: AreaMode; heading: string; id: string }[] = [
   { mode: "undecided", heading: "Not decided yet", id: "group-undecided" },
 ];
 
-export function AreasPage({ areas }: { areas: Area[] }) {
+export function AreasPage({ areas, branches }: { areas: Area[]; branches: { id: number; name: string; areaId: number }[] }) {
   return (
     <Layout title="All areas">
       <HomeLink />
@@ -26,6 +27,17 @@ export function AreasPage({ areas }: { areas: Area[] }) {
               .map((area) => (
                 <li>
                   <a href={`/areas/${area.slug}/branches/new`}>{area.name}</a>
+                  {branches.some((branch) => branch.areaId === area.id) ? (
+                    <ul class="area-branches" aria-label={`${area.name} branches`}>
+                      {branches
+                        .filter((branch) => branch.areaId === area.id)
+                        .map((branch) => (
+                          <li>
+                            <a href={`/branches/${String(branch.id)}`}>{branch.name}</a>
+                          </li>
+                        ))}
+                    </ul>
+                  ) : null}
                 </li>
               ))}
           </ul>

@@ -12,7 +12,7 @@ On Rob's iPhone, launched from the home screen like an app. **390px is the main 
 2. **Calm, not a slot machine.** No confetti, sounds, badges or pop-ups. Finishing a node gets one plain line ("Finished: Run a mile without stopping. +40 XP") and the next node to choose from.
 3. **Effort areas look different on purpose.** No XP, points, numbers that grade, percentages or progress bars there. Effort is said in words: "5 of the last 7 days", "Started 12 days ago". See [game-rules.md](game-rules.md) invariant 1.
 4. **Nothing goes down on screen.** No red, no "missed", no broken-streak language, no counters that reset. A gap simply isn't mentioned.
-5. **Thumb-sized.** Tap targets at least 44px. The main actions sit in the bottom half of the screen. An action that can't be undone (Finish) is the filled button. The one beside it that can be undone (Shelve) is outlined, with at least 0.75rem between them. **Reading (B-153):** Sign out is an outlined button at the very bottom of the home screen, below Available and the empty state, so the first screen doesn't change.
+5. **Thumb-sized.** Tap targets at least 44px. The main actions sit in the bottom half of the screen. An action that can't be undone (Finish) is the filled button. The one beside it that can be undone (Shelve) is outlined, with at least 0.75rem between them. **Reading (2026-12-17):** Finish on an active card is a filled link to the finish step, which asks before anything is saved: Finish (filled, the one that can't be undone) above Not yet (outlined, back home). The same pattern asks before a branch is deleted: Delete branch (filled) above Keep it (outlined). A check-in still has no confirm step (principle 1). **Reading (B-153):** Sign out is an outlined button at the very bottom of the home screen, below Available and the empty state, so the first screen doesn't change.
 6. **Plain words.** Rob's writing rules: short, specific, no em dashes. Sentence case. No emoji in headings.
 
 ## Banned words
@@ -31,6 +31,7 @@ Empty (first run, nothing added yet: say what to do next), the 3-active cap reac
 - Enter saves: the save button is the form's first submit button.
 - Every page links home: the app has no back button. **Reading (B-153):** the sign-in page is the exception, since nothing else opens while signed out. It has one field, so its one error sits under the field with no summary sentence above it.
 - Numbers use a text field with `inputmode="numeric"`, so the iPhone shows the number pad and the server does the checking.
+- **Reading (2026-12-17):** the edit-branch form is the add-branch form filled in, at `/branches/:id/edit`. A started level shows only Title, Finish line and Reward as fields, its target and XP as text, and one hint saying why. Every other saved level has a "Remove this level" checkbox, with its label as part of a 44px target. The branch page ends with Edit branch and Delete branch, both outlined. All areas lists each area's branches under it, each linking to its branch page, so every branch can be reached (B-152's tree takes this over).
 - **Reading:** "from an area" means the area's name on `/areas` (All areas, linked from the home screen) links straight to its add-branch form (B-149; moved off `/` in B-150). B-152 replaces All areas with the tree.
 
 ## Look
