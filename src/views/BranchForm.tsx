@@ -1,6 +1,7 @@
 import type { Area } from "../db/areas";
 import type { Tracker } from "../db/trackers";
 import { NODE_XP_SIZES } from "../game/config";
+import type { VerbLine } from "../gm/reply";
 import { MAX_ROWS, type BranchValues, type FormErrors, type LevelValues } from "../routes/branch-form";
 import { HomeLink } from "./HomeLink";
 import { Layout } from "./Layout";
@@ -107,9 +108,33 @@ type Props = {
   values: BranchValues;
   errors: FormErrors;
   trackers: Tracker[];
+  /** The game master's draft (B-157): its note and each level's verb, shown above the filled form. */
+  draft?: { note: string; verbs: VerbLine[] };
+  /** One sentence above the form, such as a draft that didn't fit it. */
+  notice?: string;
 };
 
-export function BranchForm({ area, values, errors, trackers }: Props) {
+// The game master's notes on its draft. Each level's verb shows the verb test
+// was applied, and a level that fails it is flagged (game-rules.md § Writing good nodes).
+function DraftNotes({ note, verbs }: { note: string; verbs: VerbLine[] }) {
+  return (
+    <section class="draft" aria-labelledby="draft-heading">
+      <h2 id="draft-heading">The game master's draft</h2>
+      <p>Change anything below, then save. Nothing is saved until you do.</p>
+      {note === "" ? null : <p class="notice">{note}</p>}
+      <ul class="draft-verbs">
+        {verbs.map((line, i) => (
+          <li>
+            Level {i + 1}: {line.verb}
+            {line.flag === "" ? null : <span class="flag"> Check this one: {line.flag}</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function BranchForm({ area, values, errors, trackers, draft, notice }: Props) {
   const action = `/areas/${area.slug}/branches`;
   const scored = area.mode === "full";
   const rows = values.levels.length;
@@ -120,6 +145,12 @@ export function BranchForm({ area, values, errors, trackers }: Props) {
       <HomeLink />
       <h1>Add a branch</h1>
       <p class="subtitle">{area.name}</p>
+      {notice === undefined ? null : (
+        <p class="notice" role="status">
+          {notice}
+        </p>
+      )}
+      {draft === undefined ? null : <DraftNotes note={draft.note} verbs={draft.verbs} />}
       {first === undefined ? null : (
         <p class="error-summary" role="alert">
           <a href={`#${first}`}>Check the fields marked below.</a>

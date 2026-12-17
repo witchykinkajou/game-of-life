@@ -37,6 +37,8 @@ A level's state always shows as its word: Locked, Available, Active, Shelved or 
 - Numbers use a text field with `inputmode="numeric"`, so the iPhone shows the number pad and the server does the checking.
 - **Reading:** "from an area" means from the area's page, `/areas/<slug>` (opened from Tree on the home screen), which lists its branches, each name linking to its branch page, and ends with an "Add a branch" button (B-152). "Add a branch" on the home screen opens `/areas`, where each area's name links straight to its add-branch form (B-149; moved off `/` in B-150).
 
+- **Reading (B-157):** each area page also has "Draft a branch from a goal" (outlined, under Add a branch). The goal page asks for the goal and three optional questions, and its one button turns into a disabled "Drafting..." while the game master works (10 to 20 seconds), so a second tap posts nothing. The draft opens in the add-branch form, filled in, under "The game master's draft": one line saying nothing is saved until Save, the game master's note (a deadline that isn't realistic), and each level's verb, with "Check this one:" on any level that fails the verb test. When the game master didn't answer, the goal page keeps what was typed and says so in one sentence with a link to the hand form.
+
 ## Look
 
 System font stack. One accent colour. Light and dark follow the phone's setting (`prefers-color-scheme`). Safe-area padding for the iPhone notch and home bar (`env(safe-area-inset-*)`), and `viewport-fit=cover`. Error pages use the same layout as every other page. Status bar style is `default`, with `theme-color` set for light and dark.

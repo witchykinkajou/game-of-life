@@ -7,8 +7,9 @@
 - **Runtime:** one Cloudflare Worker, TypeScript, [Hono](https://hono.dev) for routing.
 - **Pages:** server-rendered with Hono JSX. No client framework and no bundler beyond what Wrangler does. A few lines of plain client script are fine where a tap must not reload the page.
 - **Data:** Cloudflare D1 (SQLite). Schema changes are numbered SQL files in `migrations/`, applied with `wrangler d1 migrations apply DB --local` in dev (`pnpm db:migrate:local`) and before each Playwright run (`pnpm e2e` runs once per width, each on a fresh `.wrangler/e2e`), and with `applyD1Migrations` from `@cloudflare/vitest-plugin` in vitest. All three read the same `migrations/` folder.
-- **Static files:** Workers static assets from `public/`: CSS, the web app manifest, icons, and `checkins.js`, the one client script (plain JS served as is, no data, checked by `tsconfig.client.json`). The app is saved to the iPhone home screen, so it needs a manifest and an apple-touch-icon. The asset layer serves them before the Worker runs, so they need no sign-in and are public: nothing in `public/` may hold data, and `assets.run_worker_first` stays unset.
-- **Later, not now:** Cron Triggers for daily pulls, the Claude API for the game master, webhook routes for Strava. Each comes with its own issue.
+- **Static files:** Workers static assets from `public/`: CSS, the web app manifest, icons, `checkins.js` (the home screen's check-ins) and `drafting.js` (the goal page's "Drafting..." button), the only client scripts (plain JS served as is, no data, checked by `tsconfig.client.json`). The app is saved to the iPhone home screen, so it needs a manifest and an apple-touch-icon. The asset layer serves them before the Worker runs, so they need no sign-in and are public: nothing in `public/` may hold data, and `assets.run_worker_first` stays unset.
+- **The game master (B-157):** the Claude Messages API through the official SDK, `@anthropic-ai/sdk` (chosen over hand-written `fetch`: typed requests and replies, typed errors, and the SDK's retry). One call per draft, structured output (`output_config.format`, a JSON schema in `src/gm/reply.ts`), and server-side refusal fallback (`fallbacks: "default"`). The model, max tokens and effort are in `src/game/config.ts`. The HTTP transport is injected: the Worker passes `fetch`, and with `GAME_MASTER=fake` (vitest and the e2e server only) it passes `src/gm/fake.ts`, so no test calls Claude.
+- **Later, not now:** Cron Triggers for daily pulls, webhook routes for Strava. Each comes with its own issue.
 - **Tooling:** pnpm, Node 26, Wrangler as a dev dependency (never a global install), vitest with `@cloudflare/vitest-plugin` (the renamed `@cloudflare/vitest-pool-workers`) so tests run in the Workers runtime against a local D1, Playwright for screens, ESLint, `tsc --noEmit`. Types come from `wrangler types`, not `@cloudflare/workers-types`.
 - **Versions:** Hono 4, TypeScript 6.0 (typescript-eslint supports below 6.1), Vitest 4.1. `compatibility_date` is the newest date the installed workerd supports, so dev, tests and deploy run the same runtime.
 - **Logging:** `wrangler.jsonc` keeps console output only: invocation logs and traces are off, because they record URLs, IPs and SQL ([privacy.md](privacy.md) § Logs). Without that block a deployed Worker logs every request.
@@ -27,6 +28,7 @@ src/
     targets.ts    rolling and total target progress
     xp.ts         XP awards, total XP, character level
   auth/           sign-in: session cookie sign and verify, secret checks. Web Crypto only, no Hono, no I/O
+  gm/             the game master (B-157): prompt.ts (the instructions and what's sent), reply.ts (the JSON schema and reading a reply into the add-branch form's values, pure), client.ts (the SDK call, one retry, transport injected), fake.ts (canned replies for tests)
   db/             typed D1 queries, one file per table group (areas.ts, trackers.ts, branches.ts for branches and nodes), plus tree.ts for the tree screens' read-only queries across them
   routes/         pages and API handlers
   views/          Hono JSX components and layout
@@ -59,8 +61,10 @@ Rules:
 | `APP_PASSPHRASE` | secret | the passphrase `POST /sign-in` checks | `.dev.vars` locally, `wrangler secret put` deployed |
 | `SHORTCUT_TOKEN` | secret | the Bearer token `/api/*` checks | same |
 | `SESSION_SECRET` | secret | the HMAC key that signs the session cookie | same |
+| `ANTHROPIC_API_KEY` | secret | the game master's Claude API key. Missing or empty: only drafting from a goal stops, with one sentence (503) | same (runbook.md § Deploy step 5a) |
+| `GAME_MASTER` | test-only var | `fake` makes the game master answer from `src/gm/fake.ts`. Unset (deployed, `pnpm dev`): Claude | `vitest.config.ts`, the e2e server's `--var` (`e2e/secrets.ts`) |
 
-`wrangler.jsonc` lists the three under `secrets.required`, so `wrangler types` types them and `wrangler deploy` refuses a Worker without them. The app still checks each one on every request (`readSecrets`) and fails closed. Local values go in `.dev.vars`, which git ignores; `.dev.vars.example` holds made-up ones. Tests don't depend on `.dev.vars`: `vitest.config.ts` bindings and the e2e server's `wrangler dev --var` (values from `e2e/secrets.ts`) win over it (checked with a `.dev.vars` of other values in place). With no `.dev.vars`, vitest prints `[vpw:warn] Missing required secrets`, because its `secrets.required` check looks only at `.dev.vars` and the environment. That warning is expected: the tests still get the made-up values. Don't add a `.dev.vars` or env vars to silence it. Rob sets the production values with `wrangler secret put`, before the first deploy ([runbook.md](runbook.md) § Deploy).
+`wrangler.jsonc` lists the four secrets under `secrets.required`, so `wrangler types` types them and `wrangler deploy` refuses a Worker without them. The app still checks the three sign-in secrets on every request (`readSecrets`) and fails closed. `ANTHROPIC_API_KEY` is checked only by `POST /areas/:slug/goals`, so a missing key never locks Rob out of the rest. Local values go in `.dev.vars`, which git ignores; `.dev.vars.example` holds made-up ones. Tests don't depend on `.dev.vars`: `vitest.config.ts` bindings and the e2e server's `wrangler dev --var` (values from `e2e/secrets.ts`) win over it (checked with a `.dev.vars` of other values in place). With no `.dev.vars`, vitest prints `[vpw:warn] Missing required secrets`, because its `secrets.required` check looks only at `.dev.vars` and the environment. That warning is expected: the tests still get the made-up values. Don't add a `.dev.vars` or env vars to silence it. Rob sets the production values with `wrangler secret put`, before the first deploy ([runbook.md](runbook.md) § Deploy).
 
 ## Tables
 
@@ -96,6 +100,8 @@ Recorded here as each issue adds them.
 | `GET /areas/:slug/branches/new` | the add-branch form | `src/routes/branches.tsx` |
 | `POST /areas/:slug/branches` | saves a branch (303 to its page), or shows the form again: one more row (`intent=add-level`) or the mistakes (422) | `src/routes/branches.tsx` |
 | `GET /branches/:id` | one branch, its levels and their states | `src/routes/branches.tsx` |
+| `GET /areas/:slug/goals/new` | the goal page: the goal and three questions (where Rob is now, a deadline, what's gotten in the way), linked from each area page | `src/routes/goals.tsx` |
+| `POST /areas/:slug/goals` | asks the game master: its draft in the add-branch form (saved only by that form's Save, `POST /areas/:slug/branches`), its sharpening question on the goal page, the empty form with one sentence after two drafts that don't pass the form's checks, or one sentence on the goal page when it didn't answer (502) or the key is missing (503). A missing goal, bad deadline or unanswered question: 422. Saves nothing | `src/routes/goals.tsx` |
 
 Any unhandled error renders the 500 page (`src/routes/errors.tsx`): one sentence and a "Try again" link. Any path with no route, and an unknown area or branch, renders the 404 page (`src/views/NotFoundPage.tsx`): one sentence and a link home.
 

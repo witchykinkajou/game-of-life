@@ -42,6 +42,9 @@ export function AreaPage({ area, branches }: { area: Area; branches: AreaBranch[
         <a class="button" href={`/areas/${area.slug}/branches/new`}>
           Add a branch
         </a>
+        <a class="button secondary" href={`/areas/${area.slug}/goals/new`}>
+          Draft a branch from a goal
+        </a>
       </div>
     </Layout>
   );

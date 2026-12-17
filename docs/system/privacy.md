@@ -27,6 +27,16 @@ The app holds the most personal data Rob has: faith, marriage, children, health 
 
 `console.log` of request bodies, check-in contents or node titles is not allowed in shipped code. Errors log the method, the route pattern (`routePath(c)` from `hono/route`) and the error name only. Never the full URL, query string, error message or stack. Sign-in, sign-out and the token check log nothing. Workers Logs keeps console output only: invocation logs and traces stay off in `wrangler.jsonc`, because they record URLs, IPs, location and SQL.
 
+## Claude API
+
+The game master (B-157) drafts a branch from a goal. Only `POST /areas/:slug/goals` calls Claude, once per tap of "Draft the branch" (twice when the first draft doesn't pass the form's checks), and only when Rob taps it.
+
+- **What is sent:** the area's name and mode, today's date, the goal, the three answers on the goal page (where Rob is now, a deadline, what's gotten in the way), the sharpening question and Rob's answer when there was one, and, in a full-game area only, the names of the area's existing branches. Nothing else: no levels, trackers, check-ins, XP or other areas.
+- **Effort and undecided areas:** only what Rob types on the goal page goes. No branch names or anything else stored in the area is added (privacy rule: effort-area text goes to a model only when Rob types it himself).
+- **What is stored:** nothing by the app beyond the branch Rob saves with the add-branch form. The draft lives only in the page Rob is looking at. The goal and the answers are never logged: a failed call logs `game master failed`, the error's name and its HTTP status only.
+- **The key:** `ANTHROPIC_API_KEY`, a Worker secret, handled like the other secrets (`wrangler secret put`, `.dev.vars` locally, never in the repo, Linear, a URL or a log). Anthropic keeps API requests under its own retention policy; check it in the Claude Console before Season 1.
+- **Tests never call Claude:** vitest and the e2e server set `GAME_MASTER=fake` and get canned drafts of invented, plain goals.
+
 ## Later
 
-When data sources (Strava, Google Calendar, Apple Health) and the Claude API arrive, this file gains a section per source: what's stored, what's sent to Claude, and for how long. Nothing from an effort area is sent to a model unless Rob brings it to the Sunday review himself.
+When data sources (Strava, Google Calendar, Apple Health) arrive, this file gains a section per source: what's stored, what's sent to Claude, and for how long. Nothing from an effort area is sent to a model unless Rob brings it to the Sunday review himself.

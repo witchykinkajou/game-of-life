@@ -20,8 +20,10 @@
   // Sign-in (B-153). Typed as strings by `wrangler types`; the app still refuses
   // every request while any is missing (src/auth/session.ts readSecrets). Local
   // values: .dev.vars, copied from .dev.vars.example. Deployed: wrangler secret put.
+  // ANTHROPIC_API_KEY (B-157) is the game master's: without it, only drafting a
+  // branch from a goal stops working, with one sentence.
   "secrets": {
-    "required": ["APP_PASSPHRASE", "SHORTCUT_TOKEN", "SESSION_SECRET"]
+    "required": ["APP_PASSPHRASE", "SHORTCUT_TOKEN", "SESSION_SECRET", "ANTHROPIC_API_KEY"]
   },
   // A privacy limit, not a feature (privacy.md § Logs). Without this block a
   // deployed Worker logs every request: URL, headers, IP. Keep console output

@@ -19,6 +19,7 @@
     "postinstall": "wrangler types && playwright install chromium"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0",
     "hono": "^4.13.24"
   },
   "devDependencies": {

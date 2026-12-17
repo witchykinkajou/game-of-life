@@ -20,3 +20,12 @@ export const NODE_XP_SIZES = {
 
 /** Level L is reached at LEVEL_XP_STEP × L × (L − 1) total XP: 100, 300, 600, 1000. */
 export const LEVEL_XP_STEP = 50;
+
+/** The game master's model (B-157). Rob changes it here and nowhere else. */
+export const GAME_MASTER_MODEL = "claude-sonnet-5-5";
+
+/** The longest reply the game master may write, in tokens. A drafted branch needs far less. */
+export const GAME_MASTER_MAX_TOKENS = 16000;
+
+/** How hard the game master thinks before it drafts: low, medium or high. Higher is slower. */
+export const GAME_MASTER_EFFORT = "medium";
