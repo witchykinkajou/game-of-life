@@ -12,8 +12,8 @@ const groups = [
 ] as const;
 
 test("All areas lists the twelve areas under their three headings", async ({ page }, testInfo) => {
-  await page.goto("/");
-  await page.getByRole("link", { name: "All areas" }).click();
+  // Reached from Add a branch on an empty home screen (home.first.spec.ts).
+  await page.goto("/areas");
   await expect(page.getByRole("heading", { level: 1, name: "All areas" })).toBeVisible();
   for (const group of groups) {
     const section = page.getByRole("region", { name: group.heading });

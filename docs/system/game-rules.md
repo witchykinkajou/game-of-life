@@ -35,6 +35,10 @@
 
 **Reading:** Undo removes the check-in for today's local date, whatever made it, and nothing older. With nothing in today, it changes nothing and says "Nothing to undo today." Undo never touches an XP event: a node already finished stays done and keeps its XP (invariant 2). (B-151)
 
+**Reading:** the tree shows each area's branch count in every area, effort ones included. A count of branches is a plain number, not a grade. In `effort` and `undecided` areas, nothing shows levels done out of levels ("2 of 4 levels"). That is a progress bar in words (invariant 1).
+
+**Reading:** a level's target always shows with its label, "Target: Sat quietly, 5 of the last 7 days", so it can't be read as effort already counted. Counted effort comes with check-ins. Its wording must never match a target's.
+
 ## Node states
 
 `locked` → `available` → `active` → `done`, and `active` → `shelved` → `active`.

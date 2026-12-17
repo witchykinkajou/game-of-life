@@ -18,8 +18,7 @@ async function fillLevel(
 }
 
 test("an area on All areas opens its add-branch form", async ({ page }, testInfo) => {
-  await page.goto("/");
-  await page.getByRole("link", { name: "All areas" }).click();
+  await page.goto("/areas");
   await page.getByRole("link", { name: "Physical health" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Add a branch" })).toBeVisible();
   await expect(page.getByText("Physical health")).toBeVisible();
