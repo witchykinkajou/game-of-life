@@ -34,3 +34,24 @@ export async function removeCheckin(db: D1Database, checkin: { trackerId: number
   const { meta } = await db.prepare("DELETE FROM checkins WHERE tracker_id = ? AND day = ?").bind(checkin.trackerId, checkin.day).run();
   return { removed: meta.changes > 0 };
 }
+
+/**
+ * Check-ins with their tracker, for the Sunday review: every one on or after
+ * `since`, and every one ever for `trackerIds` (the trackers active levels count).
+ */
+export async function listReviewCheckins(
+  db: D1Database,
+  input: { since: string; trackerIds: readonly number[] },
+): Promise<{ tracker: { id: number; label: string }; day: string }[]> {
+  const { since, trackerIds } = input;
+  const orTracker = trackerIds.length === 0 ? "" : ` OR c.tracker_id IN (${trackerIds.map(() => "?").join(", ")})`;
+  const { results } = await db
+    .prepare(`SELECT t.id, t.label, c.day FROM checkins c JOIN trackers t ON t.id = c.tracker_id WHERE c.day >= ?${orTracker} ORDER BY c.day, t.id`)
+    .bind(since, ...trackerIds)
+    .all();
+  return results.map((row) => {
+    const { id, label, day } = row;
+    if (typeof id !== "number" || typeof label !== "string" || typeof day !== "string") throw new TypeError("checkins: unexpected row shape");
+    return { tracker: { id, label }, day };
+  });
+}

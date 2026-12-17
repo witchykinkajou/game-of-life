@@ -20,3 +20,9 @@ export const NODE_XP_SIZES = {
 
 /** Level L is reached at LEVEL_XP_STEP × L × (L − 1) total XP: 100, 300, 600, 1000. */
 export const LEVEL_XP_STEP = 50;
+
+/** The days in a Sunday review's week: the local days ending today, today included. */
+export const REVIEW_WEEK_DAYS = 7;
+
+/** An active level is stalled after this many active days with no progress (game-rules.md § Sunday review). */
+export const STALL_DAYS = 14;

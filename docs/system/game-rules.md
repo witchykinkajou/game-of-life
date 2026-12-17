@@ -91,8 +91,23 @@ All numbers live in one file, `src/game/config.ts` (built in B-148), and nowhere
 
 **In the database too:** `xp_events` refuses an amount of 0 or less, refuses any UPDATE or DELETE (two triggers), and holds one finishing event per node (migration 0003).
 
-The rules above are pure functions in `src/game/` (`nodes.ts`, `targets.ts`, `xp.ts`, `dates.ts`, `checkins.ts`), each invariant tested by name in `test/game/`.
+The rules above are pure functions in `src/game/` (`nodes.ts`, `targets.ts`, `xp.ts`, `dates.ts`, `checkins.ts`, `review.ts`), each invariant tested by name in `test/game/`.
+
+## Sunday review
+
+Part 1 (B-158) is the week at a glance at `/review`, linked from the home screen as "Sunday review" every day. It is read-only: it writes nothing and gives no XP. `weekReview` in `src/game/review.ts` decides it; the numbers are `REVIEW_WEEK_DAYS` and `STALL_DAYS` in `src/game/config.ts`.
+
+- **This week** is the 7 local days ending today, today included. A check-in exactly 7 days ago is out.
+- **Check-ins:** each tracker with at least one check-in this week, in words: "Walked 20 minutes: 4 of the last 7 days". A tracker with none isn't listed (ui.md principle 4).
+- **Finished this week:** a done level whose last active span ended this week. XP shows only in a full-game area (`xpShown`).
+- **Active:** each active level, with "Started N days ago", as on the home screen.
+- **Ready to start:** available and shelved levels, shelved ones marked.
+- **Reading: stalled.** An active level is stalled after 14 active days with no progress. Its target counts as progress only a check-in on its tracker, on a day the level was active. The count starts the day after its last such check-in, or the day after it was first started if it has none, and counts only days in an active span. So at 13 such days it isn't stalled, at 14 it is, shelved days never count toward it, and starting it again never resets it. A level with no target is stalled after 14 active days since it was first started. A shelved level is never stalled. This measures time since the last sign of progress, not a run of days (invariant 3).
+- **Reading: the wording.** Quiet levels sit under "Worth a look". Only a full-game level is called stalled: "Stalled: no progress on its target for 2 weeks." or "Stalled: active 2 weeks with no target." An effort or undecided level never is (invariant 1): "No check-ins on this one for 2 weeks." or "Active 2 weeks, with nothing to count."
+- **Empty states**, one calm sentence each: "No check-ins this week yet.", "Nothing finished this week.", "Nothing active right now.", "Nothing has gone quiet.", "Nothing to start right now."
+
+The game master conversation, any XP from the review, and the offer to split a stalled level come in part 2 (B-161).
 
 ## Not in the core loop
 
-Mastered habits (rule 6), comeback double XP (rule 4, applied by hand in the Sunday review in Season 1), season resets, automated rewards, goal-to-branch and the Sunday review, every data source. Each comes in its own issue, or after Season 1.
+Mastered habits (rule 6), comeback double XP (rule 4, applied by hand in the Sunday review in Season 1), season resets, automated rewards, goal-to-branch and the Sunday review's game master (part 2), every data source. Each comes in its own issue, or after Season 1.
