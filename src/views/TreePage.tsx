@@ -47,6 +47,12 @@ export function TreePage({ summaries }: { summaries: AreaSummary[] }) {
           </ul>
         </section>
       ))}
+      {/* B-164: which calendar events and workouts check in a tracker. */}
+      <p class="tree-footer">
+        <a class="button secondary" href="/data-rules">
+          Data rules
+        </a>
+      </p>
     </Layout>
   );
 }

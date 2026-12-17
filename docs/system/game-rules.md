@@ -28,7 +28,7 @@
 1. **Effort areas are never scored.** A node in an `effort` or `undecided` area has no XP, earns no XP event, and its screens show no XP, points, score, grade, rank, percentage or progress bar. They show effort counts in plain words: "5 of the last 7 days", "Started 12 days ago". (SPEC rule 2)
 2. **XP never goes down.** XP events are append-only: every amount is greater than zero, and no code path updates or deletes one. Character level is computed from total XP, so it can't drop either. (SPEC rule 3)
 3. **No streaks.** No consecutive-day counter in the data, the code or the UI. Targets are rolling windows or totals. Missing a day never resets anything. (SPEC rule 3)
-4. **Data never earns XP by itself.** A check-in, from a tap or from a data source, only moves a target forward. XP comes only from finishing a node (and later, from the Sunday review). (SPEC rule 5)
+4. **Data never earns XP by itself.** A check-in, from a tap or from a data source, only moves a target forward. XP comes only from finishing a node (and later, from the Sunday review). (SPEC rule 5) Data rules are tested by name too: `checkinsFromEvents` returns only a tracker, a day and a source, and its writer adds no XP event and moves no node (B-164).
 5. **At most 3 active nodes.** Starting a fourth is refused with a message that says to finish or shelve one first. Adding a branch never gets around the cap: its first node becomes `available`, not `active`. (SPEC § Skill trees, § Goals become branches)
 6. **One check-in per tracker per day.** A second tap the same day changes nothing and says it's already in. A check-in can be removed the same day (a mis-tap), never after.
 7. **Anything manual takes under 5 seconds.** A check-in is one tap from the home screen or one Shortcut run, with no form. (SPEC rule 1)
@@ -38,6 +38,8 @@
 **Reading:** the tree shows each area's branch count in every area, effort ones included. A count of branches is a plain number, not a grade. In `effort` and `undecided` areas, nothing shows levels done out of levels ("2 of 4 levels"). That is a progress bar in words (invariant 1).
 
 **Reading:** a level's target always shows with its label, "Target: Sat quietly, 5 of the last 7 days", so it can't be read as effort already counted. Counted effort comes with check-ins. Its wording must never match a target's.
+
+**Reading (B-164), data rules:** a calendar rule matches when the event's title contains the rule's words; a Strava rule matches when the activity type equals the rule's words (so a rule for `Run` does not take `TrailRun`). Capitals and spaces around the words never matter. A minimum is "that many minutes or longer". The day is the event's start in Rob's time zone (`localDate`), so an event just after midnight counts for the new day. One event can check in several trackers; several events, or several rules, give one check-in per tracker per day, with the first matching event's source. A data check-in for a day already in adds nothing and never changes the source. No regular expressions.
 
 ## Node states
 
