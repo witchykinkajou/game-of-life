@@ -79,6 +79,18 @@ export async function listPlayNodes(db: D1Database): Promise<PlayNode[]> {
   return results.map((row) => toPlayNode(record(row, "nodes")));
 }
 
+/** Done nodes with a span that ended on or after `since`: the ones that may have finished this week. */
+export async function listDoneSince(db: D1Database, since: string): Promise<PlayNode[]> {
+  const { results } = await db
+    .prepare(
+      `${PLAY_NODE} WHERE n.state = 'done' AND EXISTS (SELECT 1 FROM active_spans s WHERE s.node_id = n.id AND s.to_day >= ?)
+       ORDER BY a.sort, b.id, n.position`,
+    )
+    .bind(since)
+    .all();
+  return results.map((row) => toPlayNode(record(row, "nodes")));
+}
+
 /** The levels of the branch a node is in, by position. */
 function branchLevelsOf(db: D1Database, nodeId: number): D1PreparedStatement {
   return db

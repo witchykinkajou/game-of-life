@@ -84,10 +84,15 @@ export function HomePage({ data, refusal }: { data: HomeData; refusal: string | 
     <Layout script="/checkins.js">
       <header class="player">
         <h1>{`Level ${String(level.level)}`}</h1>
-        {/* B-152's tree view. "Add a branch" still opens the area list at /areas. */}
-        <a class="header-link" href="/tree">
-          Tree
-        </a>
+        {/* The Sunday review (B-158), every day, and B-152's tree view. "Add a branch" still opens the area list at /areas. */}
+        <nav class="header-links">
+          <a class="header-link" href="/review">
+            Sunday review
+          </a>
+          <a class="header-link" href="/tree">
+            Tree
+          </a>
+        </nav>
         <p class="xp">{`${String(level.xp)} of ${String(level.nextLevelAt)} XP to level ${String(level.level + 1)}`}</p>
       </header>
       {notice === null ? null : (

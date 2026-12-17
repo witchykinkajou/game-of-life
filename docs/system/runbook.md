@@ -32,6 +32,14 @@ pnpm exec wrangler dev --persist-to .wrangler/examples
 
 The migrations step asks to continue: press Enter. Sign in with the local passphrase and open http://localhost:8787/tree. When done, stop it and `rm -rf .wrangler/examples`. Never load `tree.sql` into the normal dev database: its three active levels are set with SQL, which skips the 3-active cap.
 
+To see a stalled level in the Sunday review without waiting two weeks, start a level, stop `pnpm dev`, and move its open span back 15 days in your local database (local only, never `--remote`). Put the level's exact title in place of `Your level title`:
+
+```
+pnpm exec wrangler d1 execute DB --local --command "UPDATE active_spans SET from_day = date(from_day, '-15 days') WHERE to_day IS NULL AND node_id = (SELECT id FROM nodes WHERE title = 'Your level title')"
+```
+
+Start `pnpm dev` again and open Sunday review from the home screen: the level is under "Worth a look", and under Active it says "Started 15 days ago".
+
 To read every test name for one part of the app: `pnpm test test/game --reporter=verbose` (use the folder the issue names). Plain `pnpm test` lists only file names when more than one file runs.
 
 Once signed in, to add a branch, tap Tree at the top right, then an area, then Add a branch. (On an empty home screen, Add a branch opens the area list.) The first `pnpm install` also downloads Playwright's Chromium (a few minutes, once). `scripts/check.sh` ends with `== gate passed`.

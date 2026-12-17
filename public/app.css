@@ -438,6 +438,21 @@ fieldset.level legend {
   text-decoration: none;
 }
 
+.header-links {
+  display: flex;
+  gap: 1rem;
+}
+
+/* The Sunday review's check-ins: plain lines, no bars (ui.md principle 3). */
+.review-list {
+  margin: 0;
+  padding: 0 0 0 1.25rem;
+}
+
+.review-list li {
+  margin: 0 0 0.25rem;
+}
+
 .notice {
   margin: 0 0 1rem;
   padding: 0.5rem 0.75rem;
