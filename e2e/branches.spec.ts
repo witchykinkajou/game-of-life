@@ -1,10 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { noHorizontalScroll } from "./page";
 import { reportShots } from "./shots";
-
-async function noHorizontalScroll(page: Page): Promise<void> {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBe(0);
-}
 
 async function fillLevel(
   page: Page,
@@ -21,8 +17,9 @@ async function fillLevel(
   if (level.xp !== undefined) await row.getByLabel("XP").fill(level.xp);
 }
 
-test("an area on the home screen opens its add-branch form", async ({ page }, testInfo) => {
+test("an area on All areas opens its add-branch form", async ({ page }, testInfo) => {
   await page.goto("/");
+  await page.getByRole("link", { name: "All areas" }).click();
   await page.getByRole("link", { name: "Physical health" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Add a branch" })).toBeVisible();
   await expect(page.getByText("Physical health")).toBeVisible();
@@ -57,7 +54,7 @@ test("a 4-level branch can be filled in and saved", async ({ page }, testInfo) =
   await reportShots(page, testInfo, "B-149-saved-branch");
 
   await page.getByRole("link", { name: "Home" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Game of Life" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Level \d+$/ })).toBeVisible();
 });
 
 test("a tracker saved before is offered when the next branch is added", async ({ page, request }) => {
@@ -66,6 +63,7 @@ test("a tracker saved before is offered when the next branch is added", async ({
     maxRedirects: 0,
   });
   expect(saved.status()).toBe(303);
+  expect(saved.headers()["location"]).toMatch(/^\/branches\/\d+$/);
   await page.goto("/areas/money/branches/new");
   const labels = await page.locator("datalist#trackers option").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("value")));
   expect(labels).toContain("Logged spending");

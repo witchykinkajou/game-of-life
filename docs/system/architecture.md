@@ -6,8 +6,8 @@
 
 - **Runtime:** one Cloudflare Worker, TypeScript, [Hono](https://hono.dev) for routing.
 - **Pages:** server-rendered with Hono JSX. No client framework and no bundler beyond what Wrangler does. A few lines of plain client script are fine where a tap must not reload the page.
-- **Data:** Cloudflare D1 (SQLite). Schema changes are numbered SQL files in `migrations/`, applied with `wrangler d1 migrations apply DB --local` in dev (`pnpm db:migrate:local`) and before Playwright (state in `.wrangler/e2e`), and with `applyD1Migrations` from `@cloudflare/vitest-plugin` in vitest. All three read the same `migrations/` folder.
-- **Static files:** Workers static assets from `public/`: CSS, the web app manifest, icons. The app is saved to the iPhone home screen, so it needs a manifest and an apple-touch-icon.
+- **Data:** Cloudflare D1 (SQLite). Schema changes are numbered SQL files in `migrations/`, applied with `wrangler d1 migrations apply DB --local` in dev (`pnpm db:migrate:local`) and before each Playwright run (`pnpm e2e` runs once per width, each on a fresh `.wrangler/e2e`), and with `applyD1Migrations` from `@cloudflare/vitest-plugin` in vitest. All three read the same `migrations/` folder.
+- **Static files:** Workers static assets from `public/`: CSS, the web app manifest, icons, and `checkins.js`, the one client script (plain JS served as is, no data, checked by `tsconfig.client.json`). The app is saved to the iPhone home screen, so it needs a manifest and an apple-touch-icon. The asset layer serves them before the Worker runs, so they need no sign-in and are public: nothing in `public/` may hold data, and `assets.run_worker_first` stays unset.
 - **Later, not now:** Cron Triggers for daily pulls, the Claude API for the game master, webhook routes for Strava. Each comes with its own issue.
 - **Tooling:** pnpm, Node 26, Wrangler as a dev dependency (never a global install), vitest with `@cloudflare/vitest-plugin` (the renamed `@cloudflare/vitest-pool-workers`) so tests run in the Workers runtime against a local D1, Playwright for screens, ESLint, `tsc --noEmit`. Types come from `wrangler types`, not `@cloudflare/workers-types`.
 - **Versions:** Hono 4, TypeScript 6.0 (typescript-eslint supports below 6.1), Vitest 4.1. `compatibility_date` is the newest date the installed workerd supports, so dev, tests and deploy run the same runtime.
@@ -23,13 +23,15 @@ src/
     areas.ts      area modes
     dates.ts      local dates in Rob's time zone, and day arithmetic
     nodes.ts      node states, start, shelve, finish, a new branch's states
+    checkins.ts   undoing a check-in: today's only
     targets.ts    rolling and total target progress
     xp.ts         XP awards, total XP, character level
+  auth/           sign-in: session cookie sign and verify, secret checks. Web Crypto only, no Hono, no I/O
   db/             typed D1 queries, one file per table group
   routes/         pages and API handlers
   views/          Hono JSX components and layout
 migrations/       numbered D1 SQL files
-public/           CSS, manifest, icons
+public/           CSS, manifest, icons, checkins.js
 test/             vitest (unit and integration)
 e2e/              Playwright
 scripts/          check.sh (the gate), night-shift.sh (the kickoff), make-icons.mjs (regenerates the icons in public/)
@@ -42,7 +44,9 @@ Rules:
 
 - **Game logic is pure.** Everything in [game-rules.md](game-rules.md) is decided in `src/game/` by functions that take plain data and return plain data. Routes load data, call `src/game/`, and save the result. That's what makes the invariants testable without a database.
 - **One way into the database.** Only `src/db/` runs SQL. Every query is parameterised.
+- **Everything is behind sign-in.** `requireSignIn` (`src/routes/auth.tsx`) is the first middleware in `src/index.ts`, before every route, so a new route is covered with no code of its own. In order: a missing or empty secret gives 503 on every path; `/sign-in` (exact path) is open; `/api/*` takes only `Authorization: Bearer <SHORTCUT_TOKEN>` (401 otherwise); every other path, unknown ones too, takes only a valid session cookie (303 to `/sign-in` otherwise). A route for Shortcuts goes under `/api/`; a page never does. A session is a cookie `v1.<issued, unix seconds>.<HMAC-SHA-256 hex>` signed with `SESSION_SECRET`. There is no session table: sign-out clears one device, and changing `SESSION_SECRET` signs out every device. Secrets are compared with `sameSecret` (SHA-256 of both, then `crypto.subtle.timingSafeEqual`), never `===`.
 - **Writes that touch several rows are one `db.batch`.** D1 runs a batch as one transaction, so one failed statement saves nothing. A later statement finds a row the batch just inserted with a subquery: `(SELECT max(id) FROM branches)` for a new parent (ids are `INTEGER PRIMARY KEY`), or `(SELECT id FROM trackers WHERE slug = ?)` by a unique key. Never `last_insert_rowid()`: from the second child on it is the previous child's id.
+- **A write decided in `src/game/` is guarded.** Every statement in its batch repeats the state the decision saw (`(SELECT state FROM nodes WHERE id = ?) = ?`, and the active count for a start). Inserts are `INSERT ... SELECT ... WHERE <guard>`, so a lost race inserts nothing. The statement that changes the node's state runs last, and its `meta.changes` of 0 means nothing was saved (`{ saved: false }`). A double tap or a second tab never saves twice or breaks a rule.
 - **Foreign keys are enforced**, locally and deployed. A migration that rebuilds a table other tables point to starts with `PRAGMA defer_foreign_keys = on`.
 - **Times.** Store instants as ISO-8601 UTC text. A check-in's day is a local date (`YYYY-MM-DD`) in Rob's time zone, `America/Detroit`, set in `src/game/config.ts`. A check-in just after midnight counts for the new day. `localDate` in `src/game/dates.ts` is the only way an instant becomes a local date, and day arithmetic on `YYYY-MM-DD` strings uses `addDays` and `daysBetween` from the same file. Routes and `src/db/` never take a day by slicing an ISO string: that gives the UTC date, which is the wrong day every evening in Detroit.
 
@@ -52,8 +56,11 @@ Rules:
 |---|---|---|---|
 | `DB` | D1 binding | the database | `wrangler.jsonc`, local in dev and tests |
 | `TEST_MIGRATIONS` | test-only binding | the migration list for `applyD1Migrations` | `vitest.config.ts`, tests only |
+| `APP_PASSPHRASE` | secret | the passphrase `POST /sign-in` checks | `.dev.vars` locally, `wrangler secret put` deployed |
+| `SHORTCUT_TOKEN` | secret | the Bearer token `/api/*` checks | same |
+| `SESSION_SECRET` | secret | the HMAC key that signs the session cookie | same |
 
-Secrets added later (sign-in passphrase, Shortcut token) are listed here when their issue lands. Local values go in `.dev.vars`, which git ignores. Production values are set by Rob with `wrangler secret put`.
+`wrangler.jsonc` lists the three under `secrets.required`, so `wrangler types` types them and `wrangler deploy` refuses a Worker without them. The app still checks each one on every request (`readSecrets`) and fails closed. Local values go in `.dev.vars`, which git ignores; `.dev.vars.example` holds made-up ones. Tests don't depend on `.dev.vars`: `vitest.config.ts` bindings and the e2e server's `wrangler dev --var` (values from `e2e/secrets.ts`) win over it (checked with a `.dev.vars` of other values in place). With no `.dev.vars`, vitest prints `[vpw:warn] Missing required secrets`, because its `secrets.required` check looks only at `.dev.vars` and the environment. That warning is expected: the tests still get the made-up values. Don't add a `.dev.vars` or env vars to silence it. Rob sets the production values with `wrangler secret put`, before the first deploy ([runbook.md](runbook.md) § Deploy).
 
 ## Tables
 
@@ -65,13 +72,9 @@ Built:
 - `trackers` (migration 0002): `id`, `slug` unique (from the label: lowercase letters and digits joined by hyphens), `label` as first typed, `created_at`.
 - `branches` (migration 0002): `id`, `area_id` (foreign key), `name`, `goal`, `reward`, `deadline` (`YYYY-MM-DD`), `created_at`. Goal, reward and deadline may be null.
 - `nodes` (migration 0002): `id`, `branch_id` (foreign key), `position` (1 and up, unique per branch), `title`, `finish_line`, `target_kind` (`rolling` or `total`), `target_tracker_id` (foreign key), `target_count`, `target_window_days`, `xp` (greater than 0, or null in effort and undecided areas), `reward`, `state` (check: the five states). A check keeps a target all or nothing, and a rolling window at least its count. The 28-day limit lives in `src/game/config.ts`, not SQL.
-
-Proposed for the rest of the core loop:
-
-- `nodes` has no `started_at` or `finished_at` yet: the active-days table and a finish time come with B-150.
-- The days each node was active (one row per start, with the day it was shelved or null): a target counts only check-ins on those days (game-rules.md § Node states), so `targetProgress` takes them as `activeSpans`. A single `started_at` isn't enough once a node is shelved and started again.
-- `checkins`: id, tracker_id, day, source, created_at, unique on (tracker_id, day)
-- `xp_events`: id, node_id, amount (check amount > 0), reason, created_at. Append-only.
+- `checkins` (migration 0003): `id`, `tracker_id` (foreign key), `day` (local `YYYY-MM-DD`), `source` (not empty: `app` for a tap in the app, `shortcut` for `POST /api/checkins`), `created_at`, unique on (`tracker_id`, `day`). Read from B-150. Written from B-151 by `INSERT ... ON CONFLICT DO NOTHING`, so a second check-in the same day adds nothing. Removed only for today (Undo).
+- `xp_events` (migration 0003): `id`, `node_id` (foreign key, not null), `amount` (greater than 0), `reason` (check: `node-finished`), `created_at`, unique on (`node_id`, `reason`). Append-only: two triggers abort any UPDATE or DELETE.
+- `active_spans` (migration 0003): `id`, `node_id` (foreign key), `from_day`, `to_day` (local dates; `to_day` null while active, never before `from_day`). One row per start. A partial unique index allows one open span per node. Shelve and finish close it on that day. A target counts only check-ins on these days (game-rules.md § Node states), so `targetProgress` takes them as `activeSpans`. Nodes have no `started_at` or `finished_at`: the spans hold both, and a full node's XP event has the finish time.
 
 ## Routes
 
@@ -79,7 +82,15 @@ Recorded here as each issue adds them.
 
 | Method and path | What | File |
 |---|---|---|
-| `GET /` | the twelve areas grouped by mode, each linking to its add-branch form | `src/routes/home.tsx` |
+| `GET /sign-in` | the sign-in page: one passphrase field, open without a session | `src/routes/auth.tsx` |
+| `POST /sign-in` | right passphrase: sets the session cookie, 303 to `/`. Wrong: the page again with one sentence, 401 | `src/routes/auth.tsx` |
+| `POST /sign-out` | clears this device's cookie, 303 to `/sign-in` | `src/routes/auth.tsx` |
+| `GET /` | the home screen: level and XP, today's check-ins (one button per tracker an active node counts), active nodes, available and shelved nodes by area; `?finished=<id>` adds the "Finished" line and, under it, the level that finish made available | `src/routes/home.tsx`, data from `src/routes/home-data.ts` |
+| `GET /areas` | the twelve areas grouped by mode, each linking to its add-branch form (was `/` until B-150). Temporary: goes when B-152's Tree link replaces "All areas" | `src/routes/areas.tsx` |
+| `POST /checkins/:id` | today's check-in from the app (source `app`), 303 to `/`. A second one the same day adds nothing. An unknown tracker gets the 404 page. By id, never the tracker's code (privacy.md § Access) | `src/routes/checkins.tsx` |
+| `POST /checkins/:id/undo` | removes today's check-in only, as decided by `src/game/checkins.ts`, 303 to `/`. If nothing is in today: the home screen with its message, 409 | `src/routes/checkins.tsx` |
+| `POST /api/checkins` | the Shortcut endpoint. Takes JSON `{"tracker": "<code>"}` (the tracker's slug; capitals and spaces are folded to it), source `shortcut`, and replies in one plain-text sentence: 201 new, 200 already in, 404 unknown tracker, 400 bad body. Says when no active node counts the tracker. Never creates a tracker. Needs `Authorization: Bearer <SHORTCUT_TOKEN>`; without it, 401 with `WWW-Authenticate: Bearer` and one sentence. A session cookie alone is refused | `src/routes/checkins.tsx` |
+| `POST /nodes/:id/start`, `/shelve`, `/finish` | a move decided by `src/game/nodes.ts`: 303 to `/` (finish, and a second tap on Finish: `/?finished=<id>`). A refusal renders the home screen with its message, 409 | `src/routes/nodes.tsx` |
 | `GET /areas/:slug/branches/new` | the add-branch form | `src/routes/branches.tsx` |
 | `POST /areas/:slug/branches` | saves a branch (303 to its page), or shows the form again: one more row (`intent=add-level`) or the mistakes (422) | `src/routes/branches.tsx` |
 | `GET /branches/:id` | one branch, its levels and their states | `src/routes/branches.tsx` |

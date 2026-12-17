@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { noHorizontalScroll } from "./page";
 import { reportShots } from "./shots";
 
 const groups = [
@@ -10,23 +11,26 @@ const groups = [
   { heading: "Not decided yet", areas: ["Hobbies", "Mental and emotional health"] },
 ] as const;
 
-test("home lists the twelve areas under their three headings", async ({ page }, testInfo) => {
+test("All areas lists the twelve areas under their three headings", async ({ page }, testInfo) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Game of Life" })).toBeVisible();
+  await page.getByRole("link", { name: "All areas" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "All areas" })).toBeVisible();
   for (const group of groups) {
     const section = page.getByRole("region", { name: group.heading });
     await expect(section.getByRole("heading", { name: group.heading })).toBeVisible();
     await expect(section.getByRole("listitem")).toHaveText([...group.areas]);
   }
-  await reportShots(page, testInfo, "B-147-home");
+  await noHorizontalScroll(page);
+  await reportShots(page, testInfo, "B-150-all-areas");
+
+  // The nav's Home link, not the Home area.
+  await page.getByRole("navigation").getByRole("link", { name: "Home" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /^Level \d+$/ })).toBeVisible();
 });
 
 test("home has no horizontal scroll", async ({ page }) => {
   await page.goto("/");
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBe(0);
+  await noHorizontalScroll(page);
 });
 
 test("home can be added to the home screen", async ({ page, request }) => {

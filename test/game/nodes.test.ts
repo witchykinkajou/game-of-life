@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { finishNode, initialStates, isNodeState, NODE_STATES, shelveNode, startNode, type BranchLevel } from "../../src/game/nodes";
+import { finishNode, initialStates, isNodeState, nextLevel, NODE_STATES, shelveNode, startNode, type BranchLevel } from "../../src/game/nodes";
 
 const capMessage = "You have 3 active. Finish or shelve one first.";
 
@@ -87,6 +87,23 @@ describe("shelveNode", () => {
       expect(shelveNode(state)).toEqual({ ok: false, reason: "not-active", message: "Only an active node can be shelved." });
     }
     expect(shelveNode("done")).toEqual({ ok: false, reason: "already-done", message: "This one is already done." });
+  });
+});
+
+describe("nextLevel", () => {
+  const levels: BranchLevel[] = [
+    { id: 13, position: 5, state: "locked" },
+    { id: 11, position: 1, state: "done" },
+    { id: 12, position: 3, state: "available" },
+  ];
+
+  it("is the lowest position above, across a gap and whatever the list order", () => {
+    expect(nextLevel(levels, 1)).toEqual({ id: 12, position: 3, state: "available" });
+    expect(nextLevel(levels, 3)).toEqual({ id: 13, position: 5, state: "locked" });
+  });
+
+  it("is null after the goal level", () => {
+    expect(nextLevel(levels, 5)).toBeNull();
   });
 });
 

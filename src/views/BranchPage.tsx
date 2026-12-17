@@ -39,6 +39,8 @@ export function BranchPage({ branch }: { branch: Branch }) {
             </div>
             <p>{level.finishLine}</p>
             {level.target === null ? null : <p class="muted">{targetWords(level.target)}</p>}
+            {/* What a Shortcut sends as `tracker` (runbook.md § iOS Shortcuts). */}
+            {level.target === null ? null : <p class="muted">Shortcut code: {level.target.tracker.slug}</p>}
             {scored && level.xp !== null ? <p class="muted">+{level.xp} XP</p> : null}
             {level.reward === null ? null : <p class="muted">Reward: {level.reward}</p>}
           </li>

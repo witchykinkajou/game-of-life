@@ -48,7 +48,7 @@ export function emptyValues(): BranchValues {
 }
 
 /** A whole number written in digits, or null. Refuses anything past the safe integer range. */
-function wholeNumber(text: string): number | null {
+export function wholeNumber(text: string): number | null {
   if (!/^\d+$/.test(text)) return null;
   const value = Number(text);
   return Number.isSafeInteger(value) ? value : null;

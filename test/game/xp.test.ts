@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { finishNode, type BranchLevel } from "../../src/game/nodes";
-import { levelProgress, totalXp, xpForFinishing, xpToReachLevel } from "../../src/game/xp";
+import { levelProgress, totalXp, xpForFinishing, xpShown, xpToReachLevel } from "../../src/game/xp";
 
 const branch: BranchLevel[] = [
   { id: 21, position: 1, state: "active" },
@@ -39,6 +39,18 @@ describe("effort areas are never scored: finishing an effort node adds no XP eve
     expect(xpForFinishing({ id: 21, xp: 40 }, "undecided")).toBeNull();
     const result = finishNode({ node: { id: 21, position: 1, state: "active", xp: 40 }, areaMode: "undecided", branch });
     expect(result).toMatchObject({ ok: true, state: "done", unlocks: 22, xp: null });
+  });
+});
+
+describe("effort areas are never scored: XP earned is shown only in a full area", () => {
+  it("shows an amount in a full area", () => {
+    expect(xpShown(150, "full")).toBe(150);
+    expect(xpShown(null, "full")).toBeNull();
+  });
+
+  it("shows nothing in an effort or undecided area, even an amount earned before its mode changed", () => {
+    expect(xpShown(150, "effort")).toBeNull();
+    expect(xpShown(150, "undecided")).toBeNull();
   });
 });
 

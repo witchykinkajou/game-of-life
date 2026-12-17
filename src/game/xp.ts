@@ -21,6 +21,14 @@ export function xpForFinishing(node: { id: number; xp: number | null }, areaMode
   return { nodeId: node.id, amount: node.xp, reason: "node-finished" };
 }
 
+/**
+ * The XP a screen may show for an amount earned in an area: only a full area
+ * is scored (invariant 1), even if the amount was earned before its mode changed.
+ */
+export function xpShown(amount: number | null, areaMode: AreaMode): number | null {
+  return areaMode === "full" ? amount : null;
+}
+
 /** Total XP: the sum of every event. Refuses an event of zero or less (invariant 2). */
 export function totalXp(events: readonly { amount: number }[]): number {
   let total = 0;

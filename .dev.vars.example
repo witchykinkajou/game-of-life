@@ -1,0 +1,7 @@
+# Local secrets for `pnpm dev`. Copy once: cp .dev.vars.example .dev.vars
+# git ignores .dev.vars. These values are made up and public: use them only on
+# the Mac. The deployed app's real ones are set with wrangler secret put
+# (docs/system/runbook.md § Deploy).
+APP_PASSPHRASE=local test passphrase
+SHORTCUT_TOKEN=local-shortcut-token
+SESSION_SECRET=local-session-secret-not-for-production
