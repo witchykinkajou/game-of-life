@@ -586,3 +586,8 @@ fieldset.level legend {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* Data rules (B-164) */
+.tree-footer {
+  margin: 1.5rem 0 0;
+}

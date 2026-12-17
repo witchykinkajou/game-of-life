@@ -8,6 +8,7 @@
 - **Pages:** server-rendered with Hono JSX. No client framework and no bundler beyond what Wrangler does. A few lines of plain client script are fine where a tap must not reload the page.
 - **Data:** Cloudflare D1 (SQLite). Schema changes are numbered SQL files in `migrations/`, applied with `wrangler d1 migrations apply DB --local` in dev (`pnpm db:migrate:local`) and before each Playwright run (`pnpm e2e` runs once per width, each on a fresh `.wrangler/e2e`), and with `applyD1Migrations` from `@cloudflare/vitest-plugin` in vitest. All three read the same `migrations/` folder.
 - **Static files:** Workers static assets from `public/`: CSS, the web app manifest, icons, and `checkins.js`, the one client script (plain JS served as is, no data, checked by `tsconfig.client.json`). The app is saved to the iPhone home screen, so it needs a manifest and an apple-touch-icon. The asset layer serves them before the Worker runs, so they need no sign-in and are public: nothing in `public/` may hold data, and `assets.run_worker_first` stays unset.
+- **Data sources:** every source turns what it pulls into normalized events and hands them to `checkinsFromEvents` (`src/game/data.ts`) with the saved rules; `addDataCheckins` (`src/db/checkins.ts`) is the one writer for the result, with the same `ON CONFLICT DO NOTHING` insert a tap uses. A source never writes check-ins any other way, and never XP (B-164).
 - **Later, not now:** Cron Triggers for daily pulls, the Claude API for the game master, webhook routes for Strava. Each comes with its own issue.
 - **Tooling:** pnpm, Node 26, Wrangler as a dev dependency (never a global install), vitest with `@cloudflare/vitest-plugin` (the renamed `@cloudflare/vitest-pool-workers`) so tests run in the Workers runtime against a local D1, Playwright for screens, ESLint, `tsc --noEmit`. Types come from `wrangler types`, not `@cloudflare/workers-types`.
 - **Versions:** Hono 4, TypeScript 6.0 (typescript-eslint supports below 6.1), Vitest 4.1. `compatibility_date` is the newest date the installed workerd supports, so dev, tests and deploy run the same runtime.
@@ -24,10 +25,11 @@ src/
     dates.ts      local dates in Rob's time zone, and day arithmetic
     nodes.ts      node states, start, shelve, finish, a new branch's states
     checkins.ts   undoing a check-in: today's only
+    data.ts       data rules: a data source's normalized events to check-ins (tracker, local day, source)
     targets.ts    rolling and total target progress
     xp.ts         XP awards, total XP, character level
   auth/           sign-in: session cookie sign and verify, secret checks. Web Crypto only, no Hono, no I/O
-  db/             typed D1 queries, one file per table group (areas.ts, trackers.ts, branches.ts for branches and nodes), plus tree.ts for the tree screens' read-only queries across them
+  db/             typed D1 queries, one file per table group (areas.ts, trackers.ts, branches.ts for branches and nodes, data-rules.ts), plus tree.ts for the tree screens' read-only queries across them
   routes/         pages and API handlers
   views/          Hono JSX components and layout
 migrations/       numbered D1 SQL files
@@ -72,9 +74,11 @@ Built:
 - `trackers` (migration 0002): `id`, `slug` unique (from the label: lowercase letters and digits joined by hyphens), `label` as first typed, `created_at`.
 - `branches` (migration 0002): `id`, `area_id` (foreign key), `name`, `goal`, `reward`, `deadline` (`YYYY-MM-DD`), `created_at`. Goal, reward and deadline may be null.
 - `nodes` (migration 0002): `id`, `branch_id` (foreign key), `position` (1 and up, unique per branch), `title`, `finish_line`, `target_kind` (`rolling` or `total`), `target_tracker_id` (foreign key), `target_count`, `target_window_days`, `xp` (greater than 0, or null in effort and undecided areas), `reward`, `state` (check: the five states). A check keeps a target all or nothing, and a rolling window at least its count. The 28-day limit lives in `src/game/config.ts`, not SQL.
-- `checkins` (migration 0003): `id`, `tracker_id` (foreign key), `day` (local `YYYY-MM-DD`), `source` (not empty: `app` for a tap in the app, `shortcut` for `POST /api/checkins`), `created_at`, unique on (`tracker_id`, `day`). Read from B-150. Written from B-151 by `INSERT ... ON CONFLICT DO NOTHING`, so a second check-in the same day adds nothing. Removed only for today (Undo).
+- `checkins` (migration 0003): `id`, `tracker_id` (foreign key), `day` (local `YYYY-MM-DD`), `source` (not empty: `app` for a tap in the app, `shortcut` for `POST /api/checkins`, `calendar` or `strava` for a data rule), `created_at`, unique on (`tracker_id`, `day`). Read from B-150. Written from B-151 by `INSERT ... ON CONFLICT DO NOTHING`, so a second check-in the same day adds nothing. Removed only for today (Undo).
 - `xp_events` (migration 0003): `id`, `node_id` (foreign key, not null), `amount` (greater than 0), `reason` (check: `node-finished`), `created_at`, unique on (`node_id`, `reason`). Append-only: two triggers abort any UPDATE or DELETE.
 - `active_spans` (migration 0003): `id`, `node_id` (foreign key), `from_day`, `to_day` (local dates; `to_day` null while active, never before `from_day`). One row per start. A partial unique index allows one open span per node. Shelve and finish close it on that day. A target counts only check-ins on these days (game-rules.md § Node states), so `targetProgress` takes them as `activeSpans`. Nodes have no `started_at` or `finished_at`: the spans hold both, and a full node's XP event has the finish time.
+
+- `data_rules` (migration 0004): `id`, `source` (check: `calendar`, `strava`), `match` (not empty; calendar: text the event title contains, strava: an activity type; case is ignored, stored trimmed as typed), `min_minutes` (null, or 1 and up), `tracker_id` (foreign key, an existing tracker: a rule never creates one), `created_at`. A rule only ever checks in its tracker (game-rules.md invariant 4). (B-164)
 
 ## Routes
 
@@ -96,6 +100,9 @@ Recorded here as each issue adds them.
 | `GET /areas/:slug/branches/new` | the add-branch form | `src/routes/branches.tsx` |
 | `POST /areas/:slug/branches` | saves a branch (303 to its page), or shows the form again: one more row (`intent=add-level`) or the mistakes (422) | `src/routes/branches.tsx` |
 | `GET /branches/:id` | one branch, its levels and their states | `src/routes/branches.tsx` |
+| `GET /data-rules` | the data rules in words, each with its tracker and Delete, and the add form (an existing tracker from a list). With no trackers, says to add a branch first. Linked from the bottom of `/tree` | `src/routes/data-rules.tsx` |
+| `POST /data-rules` | adds a rule (303 to `/data-rules`), or the page again with the mistakes, 422. A tracker id that doesn't exist is refused the same way. Rule text only ever in the form body | `src/routes/data-rules.tsx` |
+| `POST /data-rules/:id/delete` | deletes that rule, by id (303 to `/data-rules`). Unknown: the 404 page. Its tracker and check-ins stay | `src/routes/data-rules.tsx` |
 
 Any unhandled error renders the 500 page (`src/routes/errors.tsx`): one sentence and a "Try again" link. Any path with no route, and an unknown area or branch, renders the 404 page (`src/views/NotFoundPage.tsx`): one sentence and a link home.
 
