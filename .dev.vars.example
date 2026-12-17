@@ -5,3 +5,6 @@
 APP_PASSPHRASE=local test passphrase
 SHORTCUT_TOKEN=local-shortcut-token
 SESSION_SECRET=local-session-secret-not-for-production
+# The game master (B-157). Made up, so drafting a branch from a goal says "The
+# game master didn't answer" until you put your own key in .dev.vars.
+ANTHROPIC_API_KEY=made-up-local-anthropic-key

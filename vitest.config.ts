@@ -14,6 +14,9 @@ export default defineConfig(async () => {
             APP_PASSPHRASE: "four plain test words",
             SHORTCUT_TOKEN: "made-up-shortcut-token-for-tests",
             SESSION_SECRET: "made-up-session-secret-for-tests-only",
+            ANTHROPIC_API_KEY: "made-up-anthropic-key-for-tests",
+            // The game master answers from src/gm/fake.ts: tests never call Claude.
+            GAME_MASTER: "fake",
           },
         },
       }),

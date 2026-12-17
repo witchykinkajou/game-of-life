@@ -4,6 +4,9 @@ export const E2E_SECRETS = {
   APP_PASSPHRASE: "plain made up words for e2e",
   SHORTCUT_TOKEN: "made-up-e2e-shortcut-token",
   SESSION_SECRET: "made-up-e2e-session-secret-0000",
+  ANTHROPIC_API_KEY: "made-up-e2e-anthropic-key",
+  // Not a secret: makes the game master answer from src/gm/fake.ts, never Claude.
+  GAME_MASTER: "fake",
 } as const;
 
 /** The header a Shortcut sends. */

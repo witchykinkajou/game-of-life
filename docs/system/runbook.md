@@ -13,7 +13,7 @@ cp -n .dev.vars.example .dev.vars
 pnpm dev
 ```
 
-`cp -n` copies the made-up local secrets once and never overwrites them. Open http://localhost:8787: you see Sign in. The passphrase is `local test passphrase`. If a page says "Sign-in isn't set up yet: a secret is missing. runbook.md says how to set them.", then `.dev.vars` is missing: stop `pnpm dev`, run the `cp -n` line, start it again, and tap Try again. Sign out is at the very bottom of the home screen.
+`cp -n` copies the made-up local secrets once and never overwrites them. A `.dev.vars` copied before B-157 lacks `ANTHROPIC_API_KEY`: add that line from `.dev.vars.example` by hand. Open http://localhost:8787: you see Sign in. The passphrase is `local test passphrase`. If a page says "Sign-in isn't set up yet: a secret is missing. runbook.md says how to set them.", then `.dev.vars` is missing: stop `pnpm dev`, run the `cp -n` line, start it again, and tap Try again. Sign out is at the very bottom of the home screen.
 
 A night run built in its own worktree is tested from that folder (the report names it), not from `night`: git won't switch to a branch another worktree has checked out.
 
@@ -33,6 +33,12 @@ pnpm exec wrangler dev --persist-to .wrangler/examples
 The migrations step asks to continue: press Enter. Sign in with the local passphrase and open http://localhost:8787/tree. When done, stop it and `rm -rf .wrangler/examples`. Never load `tree.sql` into the normal dev database: its three active levels are set with SQL, which skips the 3-active cap.
 
 To read every test name for one part of the app: `pnpm test test/game --reporter=verbose` (use the folder the issue names). Plain `pnpm test` lists only file names when more than one file runs.
+
+### Drafting a branch from a goal (B-157)
+
+The made-up key in `.dev.vars` makes "Draft a branch from a goal" say "The game master didn't answer." To try the real game master, put your own key in `.dev.vars` as `ANTHROPIC_API_KEY=...` (from the Claude Console, platform.claude.com, API keys; it lives only in `.dev.vars` and Passwords, never in the repo) and restart `pnpm dev`. Each draft is one Claude call and costs a few cents. The model is `GAME_MASTER_MODEL` in `src/game/config.ts`.
+
+To see every state without a key or a cost, run the app with the fake game master the tests use: `pnpm exec wrangler dev --var GAME_MASTER:fake`. Its goal words: "Be healthier" asks a sharpening question, "Get no answer" shows the error, "Unfit goal" shows the empty hand form, anything else gets a plain made-up draft.
 
 Once signed in, to add a branch, tap Tree at the top right, then an area, then Add a branch. (On an empty home screen, Add a branch opens the area list.) The first `pnpm install` also downloads Playwright's Chromium (a few minutes, once). `scripts/check.sh` ends with `== gate passed`.
 
@@ -99,6 +105,7 @@ At `Cloudflare token:` paste the token from Passwords and press Enter. Nothing s
 3. Choose the passphrase: four or more random words, used nowhere else (sign-in has no rate limit yet). Save it in Passwords first. Then `cf pnpm exec wrangler secret put APP_PASSPHRASE`. It says there's no Worker called "game-of-life" and asks to create one: press Enter. Type the passphrase at the prompt. Nothing shows as you type.
 4. `openssl rand -hex 32`. Copy the line it prints: that's the Shortcut token. Save it in Passwords. Then `cf pnpm exec wrangler secret put SHORTCUT_TOKEN` and paste it.
 5. `openssl rand -hex 32 | cf pnpm exec wrangler secret put SESSION_SECRET`. You never need this value.
+5a. The game master's key (B-157, B-160): make a key in the Claude Console (platform.claude.com, API keys), save it in Passwords, then `cf pnpm exec wrangler secret put ANTHROPIC_API_KEY` and paste it. Deploy refuses without this secret. Without a real key, only "Draft a branch from a goal" stops working, with one sentence.
 6. `cf pnpm cf:deploy`. If it asks "Would you like to register a workers.dev subdomain now?", press y. Type a word that isn't your name (it's part of the public address), press Enter, then press Enter again to confirm. It ends by printing `https://game-of-life.<subdomain>.workers.dev`. Save that address in Passwords. Never put it in the repo.
 7. On the iPhone, open that address in Safari. You see Sign in. Tap Share, Add to Home Screen, Add. Open the new icon and sign in there with the passphrase: the home-screen app keeps its own sign-in, separate from Safari's. Delete the old icon that points at the Mac. Then change each Shortcut's URL and token (§ iOS Shortcuts).
 
@@ -111,7 +118,7 @@ cf pnpm exec wrangler d1 migrations apply DB --remote
 cf pnpm cf:deploy
 ```
 
-Migrations always go first. `No migrations to apply!` is fine. Secrets carry over.
+Migrations always go first. `No migrations to apply!` is fine. Secrets carry over. The first deploy after B-157 needs `ANTHROPIC_API_KEY` first (step 5a): deploy refuses without it.
 
 ### If something's wrong
 

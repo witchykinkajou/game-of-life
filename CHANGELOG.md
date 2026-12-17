@@ -4,6 +4,7 @@ One entry per completed issue, newest first: `- XX-N title: what Rob can now do.
 
 ## Unreleased
 
+- B-157 Goal to branch: on any area page, tap "Draft a branch from a goal", type the goal and answer three short questions, and the game master (Claude) fills in the add-branch form: name, goal, deadline, and levels with finish lines, targets and, in full-game areas, XP. Edit anything and Save as usual; nothing is saved before that. A vague goal gets one question back first. Needs `ANTHROPIC_API_KEY` (runbook.md § Deploy step 5a).
 - B-152 Tree view of every area, branch and level: tap Tree on `/` to see the twelve areas with their branch counts and active levels, then an area to see each branch's levels in order with their state, finish line, target, reward, and XP only in full-game areas.
 - B-153 Sign-in, Shortcut token, deploy runbook: the app asks for one passphrase once per device and keeps you signed in for a year (Sign out is at the bottom of home). A Shortcut sends its token in an Authorization header. Every page, form post and the Shortcut route refuse without them, and nothing works while a secret is missing. runbook.md § Deploy has the exact steps for B-154.
 - B-151 One-tap check-ins, in the app and from an iOS Shortcut: a Today section on `/` has one button per tracker your active nodes count. One tap checks it in with no reload and moves the card's progress; Undo takes back today's. A Shortcut checks in with one POST to `/api/checkins` (runbook.md § iOS Shortcuts), using the Shortcut code shown on the branch page.
