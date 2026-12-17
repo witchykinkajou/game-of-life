@@ -1,5 +1,6 @@
-import type { Branch, Level } from "../db/branches";
+import type { Branch } from "../db/branches";
 import type { NodeState } from "../game/nodes";
+import { targetWords } from "./BranchForm";
 import { formatDay } from "./format";
 import { HomeLink } from "./HomeLink";
 import { Layout } from "./Layout";
@@ -11,13 +12,6 @@ const STATE_WORDS: Record<NodeState, string> = {
   shelved: "Shelved",
   done: "Done",
 };
-
-// A target in plain words: "Walked 20 minutes: 3 of the last 7 days".
-function targetWords(target: NonNullable<Level["target"]>): string {
-  const amount =
-    target.kind === "rolling" ? `${String(target.count)} of the last ${String(target.windowDays)} days` : `${String(target.count)} in total`;
-  return `${target.tracker.label}: ${amount}`;
-}
 
 export function BranchPage({ branch }: { branch: Branch }) {
   // Only full-game areas show XP (invariant 1).
@@ -46,6 +40,15 @@ export function BranchPage({ branch }: { branch: Branch }) {
           </li>
         ))}
       </ol>
+      {/* Both can be backed out of: Edit saves nothing until Save, Delete asks first. */}
+      <div class="page-actions">
+        <a class="button secondary" href={`/branches/${String(branch.id)}/edit`}>
+          Edit branch
+        </a>
+        <a class="button secondary" href={`/branches/${String(branch.id)}/delete`}>
+          Delete branch
+        </a>
+      </div>
     </Layout>
   );
 }

@@ -52,7 +52,19 @@
 - **Reading:** a shelved node is listed on the home screen with the available ones, marked "Shelved", with Start. Starting it again is the same move as starting an available node, cap included. (B-150)
 - **Reading:** a node with no target says how long ago it was first started ("Started 12 days ago"), shelved days included. Shelving and starting it again never resets the count (invariant 3). (B-150)
 - **Reading:** a `total` target never shows past its count: 9 check-ins on a 6-day target show "6 of 6" and "Target reached". A `rolling` target shows the days counted in its window ("4 of the last 7 days"), which can be past its count. (B-150)
-- **Reading:** Finish has no confirm step, because the issue named none. A mis-tapped Finish stays done and keeps its XP (invariant 2). Rob decides (TODO.md). (B-150)
+- **Reading:** Finish asks first. Finish on the home screen opens a finish step (`GET /nodes/:id/finish`) that names the level, says what finishing gives ("+40 XP" in a full area only), that it can't be undone, and whether the next level opens, with Finish and Not yet. Nothing is saved until its Finish. There is no undo after it: a done level is final and its XP event can't be removed (invariant 2), so the step is the guard against a mis-tap. (Day shift, 2026-12-17)
+
+## Editing a branch
+
+Readings from the day shift on 2026-12-17. Each one keeps an invariant above; Rob can overrule any of them.
+
+- **Started means active, shelved or done** (`isStarted` in `src/game/branches.ts`).
+- **A started level keeps its deal.** Its title, finish line and reward can change (a typo fix). Its target and XP can't, and it can't be removed or moved. Changing what it counts mid-way would move its progress, and a done level's XP is already an event (invariant 2).
+- **A level nobody has started can change in full** (title, finish line, target, reward, XP in a full area), and can be removed. New levels go after the last one. Levels aren't reordered.
+- **States after an edit follow finishing's rule** (`editedStates`): a started level keeps its state; any other level is `available` when it's first or the level before it is done, and `locked` otherwise. An edit never makes a level `active` (invariant 5). So a level added after a branch's finished goal is `available`, and removing an available level 1 opens the new level 1.
+- **A branch keeps at least one level.** Its area can't change, because that could turn scored levels into effort ones or back.
+- **An edit is guarded.** It saves only if the branch's started levels and their states are what the form was checked against. A start, shelve or finish in between saves nothing and shows the form again with one sentence.
+- **A branch can be deleted until one of its levels is done** (`deleteBranch`). Delete asks first. Its levels go, and with them the days any active or shelved level was active. Check-ins and trackers stay: they belong to no branch. A branch with a done level stays, because the done level and its XP event never go away (invariant 2). The refusal names XP only in a full area (invariant 1).
 
 ## Writing good nodes
 

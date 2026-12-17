@@ -1,5 +1,7 @@
 import type { Area } from "../db/areas";
+import type { Branch, Level } from "../db/branches";
 import type { Tracker } from "../db/trackers";
+import { isStarted } from "../game/branches";
 import { NODE_XP_SIZES } from "../game/config";
 import { MAX_ROWS, type BranchValues, type FormErrors, type LevelValues } from "../routes/branch-form";
 import { HomeLink } from "./HomeLink";
@@ -51,6 +53,33 @@ function Field({ name, label, value, errors, hintId, type = "text", numeric = fa
   );
 }
 
+// A target in plain words: "Walked 20 minutes: 3 of the last 7 days".
+export function targetWords(target: NonNullable<Level["target"]>): string {
+  const amount =
+    target.kind === "rolling" ? `${String(target.count)} of the last ${String(target.windowDays)} days` : `${String(target.count)} in total`;
+  return `${target.tracker.label}: ${amount}`;
+}
+
+/**
+ * A level that has been started, on the edit form: its words can change, its
+ * target and XP can't, and it can't be removed (game-rules.md § Editing a branch).
+ */
+function StartedRow({ level, saved, index, errors, scored }: { level: LevelValues; saved: Level; index: number; errors: FormErrors; scored: boolean }) {
+  const n = String(index);
+  return (
+    <fieldset class="level" id={`level-${String(index + 1)}`}>
+      <legend>Level {index + 1}</legend>
+      <input type="hidden" name={`id-${n}`} value={String(saved.id)} />
+      <Field name={`title-${n}`} label="Title" value={level.title} errors={errors} />
+      <Field name={`finish-${n}`} label="Finish line" value={level.finish} errors={errors} />
+      <Field name={`reward-${n}`} label="Reward (optional)" value={level.reward} errors={errors} />
+      {saved.target === null ? null : <p class="muted">{targetWords(saved.target)}</p>}
+      {scored && saved.xp !== null ? <p class="muted">+{saved.xp} XP</p> : null}
+      <p class="hint">{scored ? "Started, so its target and XP stay as they are." : "Started, so its target stays as it is."}</p>
+    </fieldset>
+  );
+}
+
 function LevelRow({ level, index, errors, scored }: { level: LevelValues; index: number; errors: FormErrors; scored: boolean }) {
   const n = String(index);
   const kindName = `kind-${n}`;
@@ -58,6 +87,7 @@ function LevelRow({ level, index, errors, scored }: { level: LevelValues; index:
   return (
     <fieldset class="level" id={`level-${String(index + 1)}`}>
       <legend>Level {index + 1}</legend>
+      {level.id === null ? null : <input type="hidden" name={`id-${n}`} value={String(level.id)} />}
       <Field name={`title-${n}`} label="Title" value={level.title} errors={errors} />
       <Field name={`finish-${n}`} label="Finish line" value={level.finish} errors={errors} />
       <Field name={`tracker-${n}`} label="Tracker (optional)" value={level.tracker} errors={errors} hintId="tracker-hint" />
@@ -88,6 +118,12 @@ function LevelRow({ level, index, errors, scored }: { level: LevelValues; index:
       </div>
       <Field name={`reward-${n}`} label="Reward (optional)" value={level.reward} errors={errors} />
       {scored ? <Field name={`xp-${n}`} label="XP" value={level.xp} errors={errors} hintId="xp-hint" numeric /> : null}
+      {level.id === null ? null : (
+        <div class="field field-check">
+          <input type="checkbox" id={`remove-${n}`} name={`remove-${n}`} value="yes" checked={level.remove} />
+          <label for={`remove-${n}`}>Remove this level</label>
+        </div>
+      )}
     </fieldset>
   );
 }
@@ -107,19 +143,30 @@ type Props = {
   values: BranchValues;
   errors: FormErrors;
   trackers: Tracker[];
+  /** The branch as saved, on the edit form. */
+  editing?: Branch;
+  /** One sentence above the form, when the save was lost to a change made elsewhere. */
+  notice?: string | undefined;
 };
 
-export function BranchForm({ area, values, errors, trackers }: Props) {
-  const action = `/areas/${area.slug}/branches`;
+export function BranchForm({ area, values, errors, trackers, editing, notice }: Props) {
+  const action = editing === undefined ? `/areas/${area.slug}/branches` : `/branches/${String(editing.id)}/edit`;
+  const heading = editing === undefined ? "Add a branch" : "Edit branch";
+  const savedLevel = (id: number | null): Level | undefined => editing?.levels.find((level) => level.id === id);
   const scored = area.mode === "full";
   const rows = values.levels.length;
   const first = firstError(values, errors);
   const sizes = NODE_XP_SIZES;
   return (
-    <Layout title="Add a branch">
+    <Layout title={heading}>
       <HomeLink />
-      <h1>Add a branch</h1>
+      <h1>{heading}</h1>
       <p class="subtitle">{area.name}</p>
+      {notice === undefined ? null : (
+        <p class="notice" role="status">
+          {notice}
+        </p>
+      )}
       {first === undefined ? null : (
         <p class="error-summary" role="alert">
           <a href={`#${first}`}>Check the fields marked below.</a>
@@ -147,9 +194,14 @@ export function BranchForm({ area, values, errors, trackers }: Props) {
           </p>
         ) : null}
         <ErrorText name="levels" errors={errors} />
-        {values.levels.map((level, index) => (
-          <LevelRow level={level} index={index} errors={errors} scored={scored} />
-        ))}
+        {values.levels.map((level, index) => {
+          const saved = savedLevel(level.id);
+          return saved !== undefined && isStarted(saved.state) ? (
+            <StartedRow level={level} saved={saved} index={index} errors={errors} scored={scored} />
+          ) : (
+            <LevelRow level={level} index={index} errors={errors} scored={scored} />
+          );
+        })}
         <datalist id="trackers">
           {trackers.map((tracker) => (
             <option value={tracker.label}></option>

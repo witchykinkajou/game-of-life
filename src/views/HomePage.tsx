@@ -6,7 +6,7 @@ import { Layout } from "./Layout";
 // on the first screen at 390 x 797.
 
 /** A button that says its word, and names its node to screen readers: "Finish: Walk 20 minutes". */
-function MoveButton({ id, action, label, title, secondary = false }: { id: number; action: "start" | "finish" | "shelve"; label: string; title: string; secondary?: boolean }) {
+function MoveButton({ id, action, label, title, secondary = false }: { id: number; action: "start" | "shelve"; label: string; title: string; secondary?: boolean }) {
   return (
     <form method="post" action={`/nodes/${String(id)}/${action}`}>
       <button class={secondary ? "button secondary" : "button"} type="submit" aria-label={`${label}: ${title}`}>
@@ -26,9 +26,12 @@ function ActiveNode({ node }: { node: ActiveCard }) {
         {node.progress}
         {node.met ? " · Target reached" : null}
       </p>
-      {/* Finish can't be undone, so it's the filled button; Shelve can, so it's outlined (ui.md principle 5). */}
+      {/* Finish can't be undone, so it's the filled button; Shelve can, so it's outlined (ui.md principle 5).
+          Finish opens the finish step, which asks before anything is saved. */}
       <div class="card-actions">
-        <MoveButton id={node.id} action="finish" label="Finish" title={node.title} />
+        <a class="button" href={`/nodes/${String(node.id)}/finish`} aria-label={`Finish: ${node.title}`}>
+          Finish
+        </a>
         <MoveButton id={node.id} action="shelve" label="Shelve" title={node.title} secondary />
       </div>
     </li>

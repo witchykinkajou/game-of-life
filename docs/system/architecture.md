@@ -23,6 +23,7 @@ src/
     areas.ts      area modes, and which modes are scored (`isScored`)
     dates.ts      local dates in Rob's time zone, and day arithmetic
     nodes.ts      node states, start, shelve, finish, a new branch's states
+    branches.ts   editing and deleting a branch: what can change, states after an edit
     checkins.ts   undoing a check-in: today's only
     targets.ts    rolling and total target progress
     xp.ts         XP awards, total XP, character level
@@ -47,6 +48,7 @@ Rules:
 - **Everything is behind sign-in.** `requireSignIn` (`src/routes/auth.tsx`) is the first middleware in `src/index.ts`, before every route, so a new route is covered with no code of its own. In order: a missing or empty secret gives 503 on every path; `/sign-in` (exact path) is open; `/api/*` takes only `Authorization: Bearer <SHORTCUT_TOKEN>` (401 otherwise); every other path, unknown ones too, takes only a valid session cookie (303 to `/sign-in` otherwise). A route for Shortcuts goes under `/api/`; a page never does. A session is a cookie `v1.<issued, unix seconds>.<HMAC-SHA-256 hex>` signed with `SESSION_SECRET`. There is no session table: sign-out clears one device, and changing `SESSION_SECRET` signs out every device. Secrets are compared with `sameSecret` (SHA-256 of both, then `crypto.subtle.timingSafeEqual`), never `===`.
 - **Writes that touch several rows are one `db.batch`.** D1 runs a batch as one transaction, so one failed statement saves nothing. A later statement finds a row the batch just inserted with a subquery: `(SELECT max(id) FROM branches)` for a new parent (ids are `INTEGER PRIMARY KEY`), or `(SELECT id FROM trackers WHERE slug = ?)` by a unique key. Never `last_insert_rowid()`: from the second child on it is the previous child's id.
 - **A write decided in `src/game/` is guarded.** Every statement in its batch repeats the state the decision saw (`(SELECT state FROM nodes WHERE id = ?) = ?`, and the active count for a start). Inserts are `INSERT ... SELECT ... WHERE <guard>`, so a lost race inserts nothing. The statement that changes the node's state runs last, and its `meta.changes` of 0 means nothing was saved (`{ saved: false }`). A double tap or a second tab never saves twice or breaks a rule.
+- **An edit or delete of a branch is guarded too.** `saveBranchEdit` repeats the branch's started levels and their states (`startedKey`, rebuilt in SQL with `group_concat(... ORDER BY id)`) in every statement, moves every level's position up by 1000 before writing the new ones (positions are unique per branch), and updates the branch row last. `removeBranch` repeats "no level is done" in each of its deletes.
 - **Foreign keys are enforced**, locally and deployed. A migration that rebuilds a table other tables point to starts with `PRAGMA defer_foreign_keys = on`.
 - **Times.** Store instants as ISO-8601 UTC text. A check-in's day is a local date (`YYYY-MM-DD`) in Rob's time zone, `America/Detroit`, set in `src/game/config.ts`. A check-in just after midnight counts for the new day. `localDate` in `src/game/dates.ts` is the only way an instant becomes a local date, and day arithmetic on `YYYY-MM-DD` strings uses `addDays` and `daysBetween` from the same file. Routes and `src/db/` never take a day by slicing an ISO string: that gives the UTC date, which is the wrong day every evening in Detroit.
 
@@ -90,12 +92,17 @@ Recorded here as each issue adds them.
 | `POST /checkins/:id` | today's check-in from the app (source `app`), 303 to `/`. A second one the same day adds nothing. An unknown tracker gets the 404 page. By id, never the tracker's code (privacy.md § Access) | `src/routes/checkins.tsx` |
 | `POST /checkins/:id/undo` | removes today's check-in only, as decided by `src/game/checkins.ts`, 303 to `/`. If nothing is in today: the home screen with its message, 409 | `src/routes/checkins.tsx` |
 | `POST /api/checkins` | the Shortcut endpoint. Takes JSON `{"tracker": "<code>"}` (the tracker's slug; capitals and spaces are folded to it), source `shortcut`, and replies in one plain-text sentence: 201 new, 200 already in, 404 unknown tracker, 400 bad body. Says when no active node counts the tracker. Never creates a tracker. Needs `Authorization: Bearer <SHORTCUT_TOKEN>`; without it, 401 with `WWW-Authenticate: Bearer` and one sentence. A session cookie alone is refused | `src/routes/checkins.tsx` |
+| `GET /nodes/:id/finish` | the finish step: what finishing gives, Finish and Not yet. Saves nothing. Done: 303 to `/?finished=<id>`. Not active: the home screen with its message, 409 | `src/routes/nodes.tsx` |
 | `POST /nodes/:id/start`, `/shelve`, `/finish` | a move decided by `src/game/nodes.ts`: 303 to `/` (finish, and a second tap on Finish: `/?finished=<id>`). A refusal renders the home screen with its message, 409 | `src/routes/nodes.tsx` |
 | `GET /tree` | the twelve areas grouped by mode: each one's branch count and active levels, or "No branches yet. Add one." | `src/routes/tree.tsx` |
 | `GET /areas/:slug` | one area: its mode in words, its branches, each name linking to `/branches/:id`, with their levels and states (XP only in a full-game area), and Add a branch | `src/routes/tree.tsx` |
 | `GET /areas/:slug/branches/new` | the add-branch form | `src/routes/branches.tsx` |
 | `POST /areas/:slug/branches` | saves a branch (303 to its page), or shows the form again: one more row (`intent=add-level`) or the mistakes (422) | `src/routes/branches.tsx` |
-| `GET /branches/:id` | one branch, its levels and their states | `src/routes/branches.tsx` |
+| `GET /branches/:id` | one branch, its levels and their states, with Edit branch and Delete branch | `src/routes/branches.tsx` |
+| `GET /branches/:id/edit` | the edit-branch form, filled in from the branch | `src/routes/branches.tsx` |
+| `POST /branches/:id/edit` | saves an edit decided by `validateEdit` (303 to the branch page), or the form again: one more row (`intent=add-level`), the mistakes (422), or one sentence when a level was started, shelved or finished in the meantime (409). Rows carry `id-N` and `remove-N` | `src/routes/branches.tsx` |
+| `GET /branches/:id/delete` | asks before deleting, or says why a branch with a done level stays | `src/routes/branches.tsx` |
+| `POST /branches/:id/delete` | deletes the branch, its levels and their active spans (303 to `/`). With a done level: the delete page with its reason, 409 | `src/routes/branches.tsx` |
 
 Any unhandled error renders the 500 page (`src/routes/errors.tsx`): one sentence and a "Try again" link. Any path with no route, and an unknown area or branch, renders the 404 page (`src/views/NotFoundPage.tsx`): one sentence and a link home.
 

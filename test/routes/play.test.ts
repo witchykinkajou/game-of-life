@@ -78,7 +78,9 @@ describe("POST /nodes/:id/start", () => {
     expect(active).toContain("Physical health");
     expect(active).toContain("Walked 20 minutes, 3 of the last 7 days");
     expect(textOf(active)).toContain("Walked 20 minutes: 0 of the last 7 days");
-    expect(active).toContain(`action="/nodes/${String(walk)}/finish"`);
+    // Finish opens the finish step first (game-rules.md § Node states).
+    expect(active).toContain(`href="/nodes/${String(walk)}/finish"`);
+    expect(active).not.toContain(`action="/nodes/${String(walk)}/finish"`);
     expect(active).toContain(`action="/nodes/${String(walk)}/shelve"`);
     expect(section(html, "Active")).not.toContain("Run a mile");
   });
