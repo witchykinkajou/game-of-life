@@ -21,13 +21,20 @@ const NO_TOKEN = "This Shortcut's token is missing or wrong: it needs a header n
 const NOT_SET_UP = "Sign-in isn't set up yet: a secret is missing. runbook.md says how to set them.";
 
 type SecretName = "APP_PASSPHRASE" | "SHORTCUT_TOKEN" | "SESSION_SECRET";
-type Bindings = { DB: D1Database } & Partial<Record<SecretName, string | undefined>>;
+type Bindings = { DB: D1Database; SIGN_IN_LIMIT: RateLimit } & Partial<Record<SecretName, string | undefined>>;
+
+/**
+ * Never refuses, so the many sign-ins below don't spend the real binding's
+ * 5 a minute. "the sign-in rate limit" tests the real one.
+ */
+const NO_LIMIT: RateLimit = { limit: () => Promise.resolve({ success: true }) };
 
 /** The bindings with one secret set to `value`: undefined is a secret never set. */
 function bindings(name: SecretName | null = null, value?: string): Bindings {
   const pick = (secret: SecretName, set: string) => (secret === name ? value : set);
   return {
     DB: env.DB,
+    SIGN_IN_LIMIT: NO_LIMIT,
     APP_PASSPHRASE: pick("APP_PASSPHRASE", env.APP_PASSPHRASE),
     SHORTCUT_TOKEN: pick("SHORTCUT_TOKEN", env.SHORTCUT_TOKEN),
     SESSION_SECRET: pick("SESSION_SECRET", env.SESSION_SECRET),
@@ -284,5 +291,56 @@ describe("privacy.md § Logs", () => {
     await request("/", withCookie(await sessionCookie()), bindings("SESSION_SECRET", undefined));
 
     for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe("the sign-in rate limit", () => {
+  const TOO_MANY = "Too many tries. Wait a minute, then try again.";
+
+  /** A limiter that answers `success` and records the keys it was asked about. */
+  function fakeLimit(success: boolean): { limiter: RateLimit; keys: string[] } {
+    const keys: string[] = [];
+    const limiter: RateLimit = {
+      limit: ({ key }) => {
+        keys.push(key);
+        return Promise.resolve({ success });
+      },
+    };
+    return { limiter, keys };
+  }
+
+  async function signInFrom(ip: string, passphrase: string, limiter: RateLimit = env.SIGN_IN_LIMIT): Promise<Response> {
+    const body = new URLSearchParams({ passphrase });
+    return request(`${PRODUCTION}/sign-in`, { method: "POST", body, headers: { "cf-connecting-ip": ip } }, { ...bindings(), SIGN_IN_LIMIT: limiter });
+  }
+
+  it("refuses with 429 once the limit is spent, even with the right passphrase", async () => {
+    const { limiter } = fakeLimit(false);
+    const res = await signInFrom("192.0.2.1", env.APP_PASSPHRASE, limiter);
+    expect(res.status).toBe(429);
+    expect(res.headers.get("retry-after")).toBe("60");
+    expect(cookieSet(res)).toBeNull();
+    expect(await res.text()).toContain(TOO_MANY);
+  });
+
+  it("counts each try by the caller's IP address", async () => {
+    const { limiter, keys } = fakeLimit(true);
+    await signInFrom("192.0.2.7", "a wrong guess", limiter);
+    await signInFrom("192.0.2.7", env.APP_PASSPHRASE, limiter);
+    expect(keys).toEqual(["sign-in:192.0.2.7", "sign-in:192.0.2.7"]);
+  });
+
+  it("doesn't count showing the form", async () => {
+    const { limiter, keys } = fakeLimit(false);
+    const res = await request("/sign-in", {}, { ...bindings(), SIGN_IN_LIMIT: limiter });
+    expect(res.status).toBe(200);
+    expect(keys).toEqual([]);
+  });
+
+  it("with the real binding, the sixth try in a minute from one address is refused", async () => {
+    const ip = "198.51.100.23";
+    for (let i = 0; i < 5; i++) expect((await signInFrom(ip, "a wrong guess")).status).toBe(401);
+    expect((await signInFrom(ip, env.APP_PASSPHRASE)).status).toBe(429);
+    expect((await signInFrom("198.51.100.24", env.APP_PASSPHRASE)).status).toBe(303);
   });
 });
