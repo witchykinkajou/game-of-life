@@ -24,6 +24,10 @@ On Rob's iPhone, launched from the home screen like an app. **390px is the main 
 
 Empty (first run, nothing added yet: say what to do next), the 3-active cap reached, long titles (wrap, never overflow), and an error from the server (one plain sentence, and the tap can be retried; a page that fails to load shows a "Try again" link, because the home-screen app has no reload button). The home screen also handles being left open: when the app comes back to the foreground it fetches itself again, so a check-in never shows "In" for yesterday. **Reading (B-153):** a missing secret shows one sentence and a "Try again" link to `/`, with no passphrase field. If the session ends while the home screen is open, the next tap, or the app coming back to the front, shows the sign-in form in place of the home screen. That tap isn't saved, and signing in lands back on `/`.
 
+## Level states
+
+A level's state always shows as its word: Locked, Available, Active, Shelved or Done. The word sits in a small pill whose shape changes with the state: filled for Active, outlined in the accent colour for Available, dashed for Shelved, a faint outline for Done, and no outline for Locked. Colour may add to the word, never replace it. No state is red or struck through (principle 4). A level's target is labelled "Target:", so it never reads as progress.
+
 ## Forms
 
 - Every control has a visible label. Optional fields say "(optional)".
@@ -31,7 +35,7 @@ Empty (first run, nothing added yet: say what to do next), the 3-active cap reac
 - Enter saves: the save button is the form's first submit button.
 - Every page links home: the app has no back button. **Reading (B-153):** the sign-in page is the exception, since nothing else opens while signed out. It has one field, so its one error sits under the field with no summary sentence above it.
 - Numbers use a text field with `inputmode="numeric"`, so the iPhone shows the number pad and the server does the checking.
-- **Reading:** "from an area" means the area's name on `/areas` (All areas, linked from the home screen) links straight to its add-branch form (B-149; moved off `/` in B-150). B-152 replaces All areas with the tree.
+- **Reading:** "from an area" means from the area's page, `/areas/<slug>` (opened from Tree on the home screen), which lists its branches and ends with an "Add a branch" button (B-152). "Add a branch" on the home screen opens `/areas`, where each area's name links straight to its add-branch form (B-149; moved off `/` in B-150).
 
 ## Look
 

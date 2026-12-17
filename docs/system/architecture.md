@@ -20,14 +20,14 @@ src/
   index.ts        Hono app: mounts routes and middleware, nothing else
   game/           pure game logic, no I/O
     config.ts     every game number: time zone, active cap, window limit, XP sizes, level curve
-    areas.ts      area modes
+    areas.ts      area modes, and which modes are scored (`isScored`)
     dates.ts      local dates in Rob's time zone, and day arithmetic
     nodes.ts      node states, start, shelve, finish, a new branch's states
     checkins.ts   undoing a check-in: today's only
     targets.ts    rolling and total target progress
     xp.ts         XP awards, total XP, character level
   auth/           sign-in: session cookie sign and verify, secret checks. Web Crypto only, no Hono, no I/O
-  db/             typed D1 queries, one file per table group
+  db/             typed D1 queries, one file per table group (areas.ts, trackers.ts, branches.ts for branches and nodes), plus tree.ts for the tree screens' read-only queries across them
   routes/         pages and API handlers
   views/          Hono JSX components and layout
 migrations/       numbered D1 SQL files
@@ -85,12 +85,14 @@ Recorded here as each issue adds them.
 | `GET /sign-in` | the sign-in page: one passphrase field, open without a session | `src/routes/auth.tsx` |
 | `POST /sign-in` | right passphrase: sets the session cookie, 303 to `/`. Wrong: the page again with one sentence, 401 | `src/routes/auth.tsx` |
 | `POST /sign-out` | clears this device's cookie, 303 to `/sign-in` | `src/routes/auth.tsx` |
-| `GET /` | the home screen: level and XP, today's check-ins (one button per tracker an active node counts), active nodes, available and shelved nodes by area; `?finished=<id>` adds the "Finished" line and, under it, the level that finish made available | `src/routes/home.tsx`, data from `src/routes/home-data.ts` |
-| `GET /areas` | the twelve areas grouped by mode, each linking to its add-branch form (was `/` until B-150). Temporary: goes when B-152's Tree link replaces "All areas" | `src/routes/areas.tsx` |
+| `GET /` | the home screen: level and XP, a Tree link, today's check-ins (one button per tracker an active node counts), active nodes, available and shelved nodes by area; `?finished=<id>` adds the "Finished" line and, under it, the level that finish made available | `src/routes/home.tsx`, data from `src/routes/home-data.ts` |
+| `GET /areas` | the twelve areas grouped by mode, each linking to its add-branch form (was `/` until B-150). Linked from "Add a branch" on `/` | `src/routes/areas.tsx` |
 | `POST /checkins/:id` | today's check-in from the app (source `app`), 303 to `/`. A second one the same day adds nothing. An unknown tracker gets the 404 page. By id, never the tracker's code (privacy.md § Access) | `src/routes/checkins.tsx` |
 | `POST /checkins/:id/undo` | removes today's check-in only, as decided by `src/game/checkins.ts`, 303 to `/`. If nothing is in today: the home screen with its message, 409 | `src/routes/checkins.tsx` |
 | `POST /api/checkins` | the Shortcut endpoint. Takes JSON `{"tracker": "<code>"}` (the tracker's slug; capitals and spaces are folded to it), source `shortcut`, and replies in one plain-text sentence: 201 new, 200 already in, 404 unknown tracker, 400 bad body. Says when no active node counts the tracker. Never creates a tracker. Needs `Authorization: Bearer <SHORTCUT_TOKEN>`; without it, 401 with `WWW-Authenticate: Bearer` and one sentence. A session cookie alone is refused | `src/routes/checkins.tsx` |
 | `POST /nodes/:id/start`, `/shelve`, `/finish` | a move decided by `src/game/nodes.ts`: 303 to `/` (finish, and a second tap on Finish: `/?finished=<id>`). A refusal renders the home screen with its message, 409 | `src/routes/nodes.tsx` |
+| `GET /tree` | the twelve areas grouped by mode: each one's branch count and active levels, or "No branches yet. Add one." | `src/routes/tree.tsx` |
+| `GET /areas/:slug` | one area: its mode in words, its branches with their levels and states (XP only in a full-game area), and Add a branch | `src/routes/tree.tsx` |
 | `GET /areas/:slug/branches/new` | the add-branch form | `src/routes/branches.tsx` |
 | `POST /areas/:slug/branches` | saves a branch (303 to its page), or shows the form again: one more row (`intent=add-level`) or the mistakes (422) | `src/routes/branches.tsx` |
 | `GET /branches/:id` | one branch, its levels and their states | `src/routes/branches.tsx` |

@@ -84,9 +84,9 @@ export function HomePage({ data, refusal }: { data: HomeData; refusal: string | 
     <Layout script="/checkins.js">
       <header class="player">
         <h1>{`Level ${String(level.level)}`}</h1>
-        {/* Temporary until B-152: its "Tree" link replaces this one. */}
-        <a class="header-link" href="/areas">
-          All areas
+        {/* B-152's tree view. "Add a branch" still opens the area list at /areas. */}
+        <a class="header-link" href="/tree">
+          Tree
         </a>
         <p class="xp">{`${String(level.xp)} of ${String(level.nextLevelAt)} XP to level ${String(level.level + 1)}`}</p>
       </header>

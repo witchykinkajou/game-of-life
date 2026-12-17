@@ -1,8 +1,9 @@
 import { defineConfig } from "@playwright/test";
+import { E2E_STATE, e2ePort, widths } from "./e2e/env";
 import { E2E_SECRETS, SIGNED_IN_STATE } from "./e2e/secrets";
 
-const port = 8799;
-const state = ".wrangler/e2e";
+const port = e2ePort(process.env["E2E_PORT"]);
+const state = E2E_STATE;
 
 // Its own wrangler dev on its own port and its own local D1 state, wiped and
 // migrated on every run, so Rob's `pnpm dev` data and port 8787 are never touched.
@@ -19,10 +20,8 @@ const server = [
   ].join(" "),
 ].join(" && ");
 
-// 390 x 797: an iPhone screen less the status bar, which sits above the page in
-// the home-screen app (ui.md principle 1).
-const phone = { viewport: { width: 390, height: 797 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true };
-const desktop = { viewport: { width: 1280, height: 800 } };
+const phone = widths["390"];
+const desktop = widths["1280"];
 const firstRun = /\.first\.spec\.ts$/;
 const signIn = /sign-in\.setup\.ts$/;
 const signedIn = { storageState: SIGNED_IN_STATE };
