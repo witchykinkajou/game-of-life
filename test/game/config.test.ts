@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { ACTIVE_CAP, LEVEL_XP_STEP, MAX_WINDOW_DAYS, NODE_XP_SIZES, TIME_ZONE } from "../../src/game/config";
+import { ACTIVE_CAP, LEVEL_XP_STEP, MAX_WINDOW_DAYS, NODE_XP_SIZES, DEFAULT_TIME_ZONE } from "../../src/game/config";
 
-// The placeholder numbers in game-rules.md § XP and levels, until Rob decides (B-146).
+// The placeholder numbers in game-rules.md § XP and levels, until the maintainer decides (B-146).
 describe("config", () => {
-  it("uses Rob's time zone", () => {
-    expect(TIME_ZONE).toBe("America/Detroit");
+  it("falls back to America/New_York when TIME_ZONE is left out", () => {
+    expect(DEFAULT_TIME_ZONE).toBe("America/New_York");
   });
 
   it("caps active nodes at 3", () => {

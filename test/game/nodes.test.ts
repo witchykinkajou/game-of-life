@@ -151,7 +151,7 @@ describe("finishNode", () => {
   it("at most 3 active nodes: finishing a node never starts the next one", () => {
     const result = finishNode({ node: { id: 11, position: 1, state: "active", xp: 20 }, areaMode: "full", branch });
     expect(result).toMatchObject({ ok: true, state: "done", unlocks: 12 });
-    // The unlocked level becomes available, never active: Rob chooses what to start.
+    // The unlocked level becomes available, never active: the player chooses what to start.
     expect(Object.keys(result).sort()).toEqual(["ok", "state", "unlocks", "xp"]);
   });
 

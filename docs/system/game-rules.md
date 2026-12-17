@@ -1,6 +1,6 @@
 # Game rules
 
-<!-- Owner: Game Designer persona. SPEC.md outranks this file. This file turns SPEC.md's design rules into rules code can be tested against, and records the reading the night shift uses where SPEC.md is still open. Each "Reading" line is a choice Rob can overrule. -->
+<!-- Owner: Game Designer persona. SPEC.md outranks this file. This file turns SPEC.md's design rules into rules code can be tested against, and records the reading the night shift uses where SPEC.md is still open. Each "Reading" line is a choice the maintainer can overrule. -->
 
 ## Words
 
@@ -21,7 +21,7 @@
 | `effort` | Faith and spirituality, Marriage, Children, Relationships, Service and giving, Adventure |
 | `undecided` | Hobbies, Mental and emotional health |
 
-**Reading:** `undecided` behaves exactly like `effort` until Rob answers SPEC.md's two open questions and sets the mode. Never scoring something that might be sacred is the safe side.
+**Reading:** `undecided` behaves exactly like `effort` until the player sets the mode. Never scoring something that might be sacred is the safe side.
 
 ## Invariants (each one has a test)
 
@@ -44,21 +44,21 @@
 `locked` → `available` → `active` → `done`, and `active` → `shelved` → `active`.
 
 - A new branch's first node is `available`. The rest are `locked`.
-- Finishing node N makes node N+1 `available`. Rob chooses what to start. Nothing starts by itself.
+- Finishing node N makes node N+1 `available`. The player chooses what to start. Nothing starts by itself.
 - `done` is final. A done node is never reopened, and its XP stays.
 - Shelving keeps everything the node counted. Starting it again picks up where it left off.
 - **Reading:** a target counts only check-ins on days its node was active, from each start through the day it was shelved, both days included. Check-ins from before the first start or while it was shelved don't count, for `rolling` or `total`. (SPEC rule 5: data only checks off progress on active nodes.) So a level that shares a tracker with the level before it starts from 0.
-- **Reading:** in the core loop, a node is finished only by Rob's tap. A met target shows as met ("Target reached"), and Rob taps Finish. Nothing finishes a node by itself.
+- **Reading:** in the core loop, a node is finished only by the player's tap. A met target shows as met ("Target reached"), and the player taps Finish. Nothing finishes a node by itself.
 - **Reading:** a shelved node is listed on the home screen with the available ones, marked "Shelved", with Start. Starting it again is the same move as starting an available node, cap included. (B-150)
 - **Reading:** a node with no target says how long ago it was first started ("Started 12 days ago"), shelved days included. Shelving and starting it again never resets the count (invariant 3). (B-150)
 - **Reading:** a `total` target never shows past its count: 9 check-ins on a 6-day target show "6 of 6" and "Target reached". A `rolling` target shows the days counted in its window ("4 of the last 7 days"), which can be past its count. (B-150)
-- **Reading:** Finish has no confirm step, because the issue named none. A mis-tapped Finish stays done and keeps its XP (invariant 2). Rob decides (TODO.md). (B-150)
+- **Reading:** Finish has no confirm step, because the issue named none. A mis-tapped Finish stays done and keeps its XP (invariant 2). The maintainer decides (TODO.md). (B-150)
 
 ## Writing good nodes
 
-These are guidelines, not invariants. No test can check them. They apply to every node, whether Rob writes it, the AI drafts it from a goal, or the Sunday review suggests it. Source: the "a good skill has a verb" rule of thumb from [Keys to meaningful skill trees](https://gdkeys.com/keys-to-meaningful-skill-trees/).
+These are guidelines, not invariants. No test can check them. They apply to every node, whether the player writes it, the AI drafts it from a goal, or the Sunday review suggests it. Source: the "a good skill has a verb" rule of thumb from [Keys to meaningful skill trees](https://gdkeys.com/keys-to-meaningful-skill-trees/).
 
-**The verb test:** finishing a node should leave Rob able to do something new. Before a node goes into a branch, ask: what new verb does finishing it give Rob?
+**The verb test:** finishing a node should leave the player able to do something new. Before a node goes into a branch, ask: what new verb does finishing it give them?
 
 | Kind | What it does | Example |
 |---|---|---|
@@ -72,18 +72,18 @@ These are guidelines, not invariants. No test can check them. They apply to ever
 - **Nothing basic is locked behind a node.** Check-ins, trackers and shelving work from day one. Nodes add things to do. They never give back something the app held back.
 - **Shelving stays free.** Unlike the article's paid respec, changing course costs nothing and keeps everything counted (SPEC rules 3 and 4).
 
-When the AI drafts a branch, it names each level's verb in one line so Rob can see the test was applied. Any level that fails gets flagged, not silently kept.
+When the AI drafts a branch, it names each level's verb in one line so the player can see the test was applied. Any level that fails gets flagged, not silently kept.
 
 ## XP and levels
 
 All numbers live in one file, `src/game/config.ts` (built in B-148), and nowhere else.
 
-**Placeholders until Rob decides** (SPEC.md open question "XP values per node and how levels scale"):
+**Placeholders until the maintainer decides** (SPEC.md open question "XP values per node and how levels scale"):
 
 - Node XP is set per node when it's written. Suggested sizes: a one-week step 20, a two-week step 40, a four-week step 80, a branch's goal node 150.
 - Character level L is reached at `50 × L × (L − 1)` total XP: level 2 at 100, level 3 at 300, level 4 at 600, level 5 at 1000. Everyone starts at level 1.
 
-**Reading:** finishing an `effort` node adds no XP to the character level. Rob decides otherwise in the XP Decide issue.
+**Reading:** finishing an `effort` node adds no XP to the character level. The maintainer decides otherwise in the XP Decide issue.
 
 **Reading:** a `full` node with no XP, or 0, gives no XP event rather than a zero event (invariant 2).
 

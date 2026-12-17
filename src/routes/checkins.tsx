@@ -6,7 +6,7 @@ import { localDate } from "../game/dates";
 import { refuse, type AppEnv } from "./refuse";
 
 // Check-ins (game-rules.md invariants 4, 6 and 7). In the app, each button is a
-// form posting to /checkins/:id: by id, so a label Rob typed never sits in a
+// form posting to /checkins/:id: by id, so a label the player typed never sits in a
 // URL (privacy.md § Access). A Shortcut posts the tracker's code in a JSON
 // body to /api/checkins and gets one plain sentence back to show.
 

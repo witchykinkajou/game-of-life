@@ -1,8 +1,11 @@
 // Every game number lives here and nowhere else (game-rules.md § XP and levels).
-// The XP sizes and the level curve are placeholders until Rob decides them (B-146).
+// The XP sizes and the level curve are placeholders until the maintainer decides them (B-146).
 
-/** Rob's time zone. A check-in's day and "today" are local dates here. */
-export const TIME_ZONE = "America/Detroit";
+/**
+ * The time zone used when `TIME_ZONE` in wrangler.jsonc is left out. Each
+ * player sets their own there; a check-in's day and "today" are local dates in it.
+ */
+export const DEFAULT_TIME_ZONE = "America/New_York";
 
 /** At most this many nodes are active at once (invariant 5). */
 export const ACTIVE_CAP = 3;

@@ -17,7 +17,7 @@ export type LevelSpec = {
   xp?: number;
 };
 
-/** Today in Rob's time zone, by the same clock the app reads. */
+/** Today in the player's time zone, by the same clock the app reads. */
 export function today(): string {
   return localDate(new Date());
 }
@@ -95,7 +95,7 @@ export async function xpEventsFor(nodeId: number): Promise<number> {
   return number("SELECT count(*) AS n FROM xp_events WHERE node_id = ?", nodeId);
 }
 
-/** Records a check-in straight into the table. B-151 builds the ways Rob makes them. */
+/** Records a check-in straight into the table. B-151 builds the ways the player makes them. */
 export async function checkIn(trackerLabel: string, day: string): Promise<void> {
   await env.DB.prepare(
     "INSERT INTO checkins (tracker_id, day, source, created_at) VALUES ((SELECT id FROM trackers WHERE slug = ?), ?, 'test', ?)",

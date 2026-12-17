@@ -36,7 +36,7 @@ export function SignInPage({ error }: { error: string | null }) {
   );
 }
 
-/** A secret is missing: nothing works until Rob sets it. No field, which would only refuse again (ui.md § States). */
+/** A secret is missing: nothing works until the player sets it. No field, which would only refuse again (ui.md § States). */
 export function NotSetUpPage({ message }: { message: string }) {
   return (
     <Layout title="Not set up">

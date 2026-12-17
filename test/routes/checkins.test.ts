@@ -353,7 +353,7 @@ describe("POST /api/checkins", () => {
 });
 
 describe("GET /branches/:id", () => {
-  it("shows each target's Shortcut code, so Rob can type it into a Shortcut", async () => {
+  it("shows each target's Shortcut code, so the player can type it into a Shortcut", async () => {
     const [id] = await addBranch("physical-health", "Lift weights", [
       { title: "Lift twice a week", target: { trackerLabel: "Lifted weights", kind: "rolling", count: 2, windowDays: 7 } },
     ]);

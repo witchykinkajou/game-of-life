@@ -6,7 +6,7 @@ import app from "../../src/index";
 import { activeCount, addBranch, clearPlay, move, number, textOf } from "../helpers/play";
 import { sessionCookie, shortcutAuth } from "../helpers/request";
 
-// B-153: one passphrase signs Rob in; a signed cookie keeps him in for a year;
+// B-153: one passphrase signs the player in; a signed cookie keeps them in for a year;
 // a Shortcut sends its own token. The secrets are vitest.config.ts's made-up ones.
 
 beforeEach(clearPlay);
@@ -167,7 +167,7 @@ describe("POST /sign-in", () => {
 });
 
 describe("the session cookie", () => {
-  it("lets Rob in for a year", async () => {
+  it("lets the player in for a year", async () => {
     const res = await request("/", withCookie(await sessionCookie(new Date(Date.now() - (SESSION_SECONDS - 60) * 1000))));
     expect(res.status).toBe(200);
   });

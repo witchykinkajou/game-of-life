@@ -6,11 +6,14 @@ import { checkins } from "./routes/checkins";
 import { errorResponse, notFoundResponse } from "./routes/errors";
 import { home } from "./routes/home";
 import { nodes } from "./routes/nodes";
+import { useTimeZone } from "./routes/timezone";
 import { tree } from "./routes/tree";
 
 const app = new Hono<{ Bindings: Env }>();
 
-// First, before every route: sign-in (architecture.md § Shape, "Everything is behind sign-in").
+// First, the player's time zone (architecture.md § Times), then sign-in before
+// every route (architecture.md § Shape, "Everything is behind sign-in").
+app.use(useTimeZone);
 app.use(requireSignIn);
 app.route("/", auth);
 app.route("/", home);

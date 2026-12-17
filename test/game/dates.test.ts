@@ -1,7 +1,38 @@
-import { describe, expect, it } from "vitest";
-import { addDays, daysBetween, isLocalDate, localDate, requireLocalDate } from "../../src/game/dates";
+import { afterEach, describe, expect, it } from "vitest";
+import { DEFAULT_TIME_ZONE } from "../../src/game/config";
+import { addDays, daysBetween, isLocalDate, isTimeZone, localDate, requireLocalDate, setTimeZone, timeZone } from "../../src/game/dates";
 
-describe("localDate in America/Detroit", () => {
+afterEach(() => {
+  setTimeZone(DEFAULT_TIME_ZONE);
+});
+
+describe("the player's time zone", () => {
+  it("knows IANA names and refuses anything else", () => {
+    expect(isTimeZone("America/Chicago")).toBe(true);
+    expect(isTimeZone("Europe/London")).toBe(true);
+    expect(isTimeZone("UTC")).toBe(true);
+    expect(isTimeZone("Mars/Olympus")).toBe(false);
+    expect(isTimeZone("")).toBe(false);
+    expect(isTimeZone(undefined)).toBe(false);
+  });
+
+  it("is the default until set, then localDate reads the new zone", () => {
+    expect(timeZone()).toBe(DEFAULT_TIME_ZONE);
+    const instant = new Date("2027-01-16T03:00:00Z");
+    expect(localDate(instant)).toBe("2027-01-15");
+    setTimeZone("Europe/London");
+    expect(localDate(instant)).toBe("2027-01-16");
+  });
+
+  it("refuses an unknown zone and keeps the old one", () => {
+    expect(() => {
+      setTimeZone("Mars/Olympus");
+    }).toThrow(RangeError);
+    expect(timeZone()).toBe(DEFAULT_TIME_ZONE);
+  });
+});
+
+describe("localDate in the default zone, America/New_York", () => {
   it("keeps 23:59 on the same day in winter (EST, UTC-5)", () => {
     expect(localDate(new Date("2027-01-16T04:59:00Z"))).toBe("2027-01-15");
   });
