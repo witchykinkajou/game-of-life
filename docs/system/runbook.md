@@ -136,3 +136,52 @@ Nothing is deployed until B-153 and B-154. Until then a Shortcut reaches the app
 9. For the next tracker, touch and hold this Shortcut and tap Duplicate. Change only the Value in step 3 and the name: the header comes with it.
 
 If the notification says "No tracker with that code", check the Value in step 3 against the tracker's words. If it says the token is missing or wrong, check the header: Key `Authorization`, then `Bearer`, one space, and the token. If it says "Sign-in isn't set up yet", see § Deploy, If something's wrong.
+
+## Apple Health
+
+One Shortcut, "Health check-ins", reads yesterday from Apple Health and checks in each tracker whose threshold was met. A Personal Automation runs it every morning. Thresholds live only in the Shortcut: the app gets a tracker code, `"day": "yesterday"` and `"source": "health"`, never a number (privacy.md § Apple Health and arrivals).
+
+The examples use made-up trackers: `walked-8000-steps`, `slept-7-hours`, `exercised-30-minutes`, `meditated-10-minutes`. Use your own trackers' codes (each branch page shows them) and your own thresholds. Skip any block you don't track.
+
+### Build the Shortcut
+
+1. Open Shortcuts, tap +, and name it Health check-ins.
+2. Set up yesterday. Add **Date** (Current Date). Add **Adjust Date**, set it to Get Start of Day: this is the start of today. Tap its result, Rename, `Today start`. Add another **Adjust Date**: Subtract 1 days from `Today start`. Rename its result `Yesterday start`.
+3. **Steps.** Add **Find Health Samples**. Type: Steps. Add a filter: Start Date is between `Yesterday start` and `Today start`. Add **Calculate Statistics**: Sum of the Health Samples. Add **If**: Statistics is greater than or equal to `8000`.
+4. Inside the If, add **Get Contents of URL**. URL: `https://<the app's address>/api/checkins` (with the Mac's `pnpm dev`, `http://<the Mac's address>:8787/api/checkins`). Tap the arrow. Method: POST. Headers: `Authorization`, value `Bearer <token>`, as in § iOS Shortcuts step 3. Request Body: JSON, with three Text fields:
+   - `tracker`: `walked-8000-steps`
+   - `day`: `yesterday`
+   - `source`: `health`
+5. **Sleep.** Last night starts yesterday evening, so add **Adjust Date**: Add 12 hours to `Yesterday start`, renamed `Yesterday noon`. Add **Find Health Samples**. Type: Sleep Analysis. Filters (All): Start Date is between `Yesterday noon` and `Today noon` (one more Adjust Date: Add 12 hours to `Today start`), Value is not In Bed, Value is not Awake. Add **Get Details of Health Sample**: Duration. Add **Calculate Statistics**: Sum. Add **If**: greater than or equal to your threshold, e.g. `7` hours. Inside it, the same Get Contents of URL with `tracker` `slept-7-hours`. Easiest: touch and hold the step 4 action, Duplicate, drag it inside this If, and change only the tracker.
+6. **Exercise.** Find Health Samples, Type: Exercise Minutes, Start Date between `Yesterday start` and `Today start`. Calculate Statistics: Sum. If greater than or equal to `30`. Inside it, the URL action with `exercised-30-minutes`.
+7. **Mindful minutes.** Find Health Samples, Type: Mindful Minutes, same dates. Get Details of Health Sample: Duration, then Calculate Statistics: Sum. If greater than or equal to `10`. Inside it, the URL action with `meditated-10-minutes`.
+8. Check the units once. Before each If, add **Show Result** with the Statistics, tap ▶ at the bottom, and read what it shows: a sleep or mindful total may come in hours, minutes or seconds, depending on the iOS version. Set each threshold in those units, then delete the Show Result actions.
+9. Tap ▶ once more. Each met threshold checks in yesterday. The app's home screen doesn't show yesterday under Today (Today is today's buttons), but a node that counts the tracker and was active yesterday moves by one. Running it again is safe: a tracker already in for yesterday stays as it is.
+
+Health can only be read while the iPhone is unlocked. If the Shortcut runs while it's locked, it finds no samples and checks nothing in. Tap the Shortcut by hand any time before midnight to catch up. After midnight, that day is gone: only today and yesterday can be checked in.
+
+### Run it every morning
+
+1. In Shortcuts, tap Automation, then + (New Automation).
+2. Tap Time of Day. Pick a time you're usually up and have unlocked the phone, e.g. 9:00 AM. Repeat: Daily.
+3. Choose **Run Immediately**, so it doesn't ask each morning. Turn Notify When Run off if you don't want the banner. Tap Next.
+4. Pick Health check-ins (or New Blank Automation, then Run Shortcut, Health check-ins). Tap Done.
+5. Leave it overnight. The next morning, check that a node counting one of these trackers moved.
+
+## Arrivals
+
+One Personal Automation per place: arriving there checks in that place's tracker with `"source": "location"`. Only the tracker code reaches the app. The place stays in the automation on the iPhone (privacy.md § Apple Health and arrivals). The example tracker is `went-to-the-gym`.
+
+1. In Shortcuts, tap Automation, then + (New Automation), then Arrive.
+2. Tap Location, search for the place, and tap Done. Drag the circle's edge to set the radius: big enough to catch the car park, small enough not to fire when you drive past. Any time of day, unless you choose a range.
+3. Choose **Run Immediately** and tap Next.
+4. New Blank Automation. Add **Get Contents of URL** set up as § iOS Shortcuts step 3, with JSON fields `tracker` `went-to-the-gym` and `source` `location`. No `day`: an arrival is today.
+5. Optional: add **Show Notification** with Contents of URL, to see "Went to the gym: checked in for today."
+6. Tap Done. For the next place, start again from step 1: arrivals can't be duplicated.
+
+iOS limits:
+
+- iOS may still ask before running a location automation, or show a banner that you tap to run it. If it asks, tap Run. Run Immediately makes this rarer, not impossible.
+- Location Services must be on for Shortcuts (Settings, Privacy & Security, Location Services, Shortcuts: While Using the App or Always; Always is more reliable for arrivals).
+- iOS sets a minimum radius (about 100 metres), and arrival can fire a few minutes late or, with a weak signal, not at all. Two visits the same day check in once: the second reply says "already in for today."
+- Arriving while the phone has no signal: the check-in fails. Tap your manual Shortcut for that tracker instead.

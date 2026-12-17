@@ -17,10 +17,13 @@ export async function listCheckinDays(db: D1Database, trackerIds: readonly numbe
   return days;
 }
 
+/** Where a check-in came from: a tap in the app, or a Shortcut (by hand, a Health automation, an arrival). */
+export type CheckinSource = "app" | "shortcut" | "health" | "location";
+
 /** Adds the check-in unless that tracker is already in that day. */
 export async function addCheckin(
   db: D1Database,
-  checkin: { trackerId: number; day: string; source: "app" | "shortcut"; now: Date },
+  checkin: { trackerId: number; day: string; source: CheckinSource; now: Date },
 ): Promise<{ added: boolean }> {
   const { meta } = await db
     .prepare("INSERT INTO checkins (tracker_id, day, source, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (tracker_id, day) DO NOTHING")
