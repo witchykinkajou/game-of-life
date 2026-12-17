@@ -394,13 +394,13 @@ describe("data never earns XP by itself", () => {
 });
 
 describe("the home screen", () => {
-  it("shows the level and the XP to the next one from the XP events, and links to All areas", async () => {
+  it("shows the level and the XP to the next one from the XP events, and links to the Tree", async () => {
     // Earlier tests in this file gave XP, so the expected level comes from the total.
     const { html } = await get("/");
     const { level, xp, nextLevelAt } = levelProgress(await xpTotal());
     expect(html).toContain(`<h1>Level ${String(level)}</h1>`);
     expect(html).toContain(`<p class="xp">${String(xp)} of ${String(nextLevelAt)} XP to level ${String(level + 1)}</p>`);
-    expect(html).toMatch(/<a [^>]*href="\/areas"[^>]*>All areas<\/a>/);
+    expect(html).toMatch(/<a [^>]*href="\/tree"[^>]*>Tree<\/a>/);
   });
 
   it("says the target is reached when it is, and leaves finishing to Rob", async () => {

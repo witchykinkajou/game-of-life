@@ -14,10 +14,10 @@ describe("GET / on first run", () => {
     expect(hasSection(html, "Available")).toBe(false);
   });
 
-  it("links to All areas, which holds the area list that used to be here", async () => {
+  it("links to the Tree, and Add a branch opens the area list that used to be here", async () => {
     const { html } = await get("/");
-    expect(html.match(/href="\/areas"/g)?.length).toBeGreaterThanOrEqual(1);
-    expect(html).toMatch(/<a [^>]*href="\/areas"[^>]*>All areas<\/a>/);
+    expect(html).toMatch(/<a [^>]*href="\/tree"[^>]*>Tree<\/a>/);
+    expect(html).toMatch(/<a [^>]*href="\/areas"[^>]*>Add a branch<\/a>/);
     expect(html).not.toContain("Effort only");
   });
 

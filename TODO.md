@@ -4,14 +4,12 @@ Things the night shift noticed but didn't fix, for Rob. Newest first, under a da
 
 ## 2026-12-17
 
-- Branch edit and delete (day shift) list each branch under its area on All areas (`/areas`), the only way to reach a branch page today. B-152 (PR #5) replaces All areas with the tree. Whoever merges B-152 after this should link each branch on its area page to `/branches/:id`, or Edit and Delete branch can't be reached. The same merge touches `src/views/BranchPage.tsx` (B-152's pill styles) and `e2e/home.spec.ts`.
 - In the cloud session that built branch edit, `e2e/checkins.spec.ts` "three trackers fit the first screen" failed at 390 by 11px (808 of 797) on PR #6's branch before any change, from Linux fonts. It passes on the Mac where the night shift runs; worth a look if it ever fails there.
 
 ## 2026-12-10
 
 - `/sign-in` has no rate limit (B-153 left it out of scope). Anyone who finds the address can guess passphrases as fast as they like, so the passphrase is four or more random words (runbook.md § Deploy). A Cloudflare rate-limiting rule on `POST /sign-in` (a dashboard setting on your account, so a `Do` issue) or a Workers Rate Limiting binding (a `Build` issue) would close it.
-- B-152 (PR #5) and B-153 change the same files. Whichever merges second needs: B-152's route tests (`test/routes/tree.test.ts`, `tree-empty.test.ts`) switched to `signedIn` from `test/helpers/request.ts`; its `playwright.config.ts` given the `*-sign-in` setup projects ahead of its first-run project; and `src/index.ts` merged by hand with `requireSignIn` kept first.
-- A tracker's Shortcut code shows on its branch page, but nothing links to a branch page yet: you see it right after Save, or you work it out from the rule (the tracker's words, lowercase, hyphens). B-152's tree should link each branch, which fixes this.
+- After the merge, fold the B-149 branch page onto B-152's `src/views/LevelCard.tsx`: `BranchPage.tsx` still has its own copy of the state words and shows the target unlabelled ("Walked 20 minutes: 3 of the last 7 days"), which can read as effort already counted (game-rules.md, Reading). `HomePage.tsx` can use `src/views/modes.ts` for its groups. The `mode === "full"` checks in `BranchPage.tsx`, `BranchForm.tsx`, `routes/branch-form.ts` and `game/xp.ts` can call `isScored` from `src/game/areas.ts`. All left alone tonight to keep the merge with B-150 clean.
 
 ## 2026-12-09
 

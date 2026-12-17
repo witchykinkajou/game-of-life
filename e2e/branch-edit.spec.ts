@@ -29,8 +29,8 @@ test.afterAll(async ({ browser }, testInfo) => {
   await page.close();
 });
 
-test("a typo in a level is fixed from All areas, the branch page and Edit branch", async ({ page }, testInfo) => {
-  await page.goto("/areas");
+test("a typo in a level is fixed from the area page, the branch page and Edit branch", async ({ page }, testInfo) => {
+  await page.goto("/areas/home");
   await page.getByRole("link", { name: "Fix the fence" }).click();
   await page.getByRole("link", { name: "Edit branch" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Edit branch" })).toBeVisible();
@@ -62,7 +62,7 @@ test("Finish asks first, and Not yet leaves the level active", async ({ page }, 
 });
 
 test("a started level keeps its XP on the edit form, and a branch with no done level can be deleted", async ({ page }, testInfo) => {
-  await page.goto("/areas");
+  await page.goto("/areas/home");
   await page.getByRole("link", { name: "Fix the fence" }).click();
   await page.getByRole("link", { name: "Edit branch" }).click();
   const level1 = page.getByRole("group", { name: "Level 1" });
@@ -72,7 +72,7 @@ test("a started level keeps its XP on the edit form, and a branch with no done l
   await expect(page.getByRole("group", { name: "Level 2" }).getByLabel("Remove this level")).toBeVisible();
 
   await page.getByRole("link", { name: "Home" }).click();
-  await page.goto("/areas");
+  await page.goto("/areas/home");
   await page.getByRole("link", { name: "Fix the fence" }).click();
   await page.getByRole("link", { name: "Delete branch" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Delete branch?" })).toBeVisible();
@@ -83,7 +83,7 @@ test("a started level keeps its XP on the edit form, and a branch with no done l
 
   await expect(page.getByRole("heading", { level: 1, name: /^Level \d+$/ })).toBeVisible();
   await expect(page.getByText("Buy the pickets")).toHaveCount(0);
-  await page.goto("/areas");
+  await page.goto("/areas/home");
   await expect(page.getByRole("link", { name: "Fix the fence" })).toHaveCount(0);
 });
 
@@ -96,7 +96,7 @@ test("a branch with a finished level stays, and says why", async ({ page }) => {
   await page.getByRole("button", { name: "Finish: Hike a trail never walked" }).click();
   await expect(page.getByRole("status")).toHaveText("Finished: Hike a trail never walked.");
 
-  await page.goto("/areas");
+  await page.goto("/areas/adventure");
   await page.getByRole("link", { name: "Try a new trail" }).click();
   await page.getByRole("link", { name: "Delete branch" }).click();
   await expect(page.getByRole("status")).toHaveText("This branch has a finished level, so it stays. Finished levels never go away.");

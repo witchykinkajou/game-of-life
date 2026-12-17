@@ -247,14 +247,14 @@ describe("POST /branches/:id/edit", () => {
   });
 });
 
-describe("the branch page and All areas", () => {
-  it("the branch page links to Edit and Delete, and All areas links each branch", async () => {
+describe("the branch page", () => {
+  it("links to Edit and Delete, and its area page links to it", async () => {
     const { branch } = await threeLevels("home", "Fix the porch");
     const page = await get(`/branches/${String(branch)}`);
     expect(page.html).toContain(`href="/branches/${String(branch)}/edit"`);
     expect(page.html).toContain(`href="/branches/${String(branch)}/delete"`);
-    const areas = await get("/areas");
-    expect(areas.html).toMatch(new RegExp(`<a href="/branches/${String(branch)}">Fix the porch</a>`));
+    const area = await get("/areas/home");
+    expect(area.html).toContain(`href="/branches/${String(branch)}"`);
   });
 });
 

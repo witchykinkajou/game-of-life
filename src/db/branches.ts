@@ -184,18 +184,6 @@ export async function removeBranch(db: D1Database, id: number): Promise<{ saved:
   return { saved: last.meta.changes === 1 };
 }
 
-/** Every branch's id, name and area, oldest first: the links on All areas. */
-export async function listBranchNames(db: D1Database): Promise<{ id: number; name: string; areaId: number }[]> {
-  const { results } = await db.prepare("SELECT id, name, area_id FROM branches ORDER BY id").all();
-  return results.map((row) => {
-    const { id, name, area_id } = row;
-    if (typeof id !== "number" || typeof name !== "string" || typeof area_id !== "number") {
-      throw new TypeError("branches: unexpected row shape");
-    }
-    return { id, name, areaId: area_id };
-  });
-}
-
 /**
  * Saves a branch, its levels and any new trackers in one batch: D1 runs a batch
  * as one transaction, so a failed row saves nothing. Returns the branch id.
@@ -252,7 +240,7 @@ export async function createBranch(db: D1Database, branch: NewBranch, now: Date)
   return id.id;
 }
 
-function nullableString(value: unknown, column: string): string | null {
+export function nullableString(value: unknown, column: string): string | null {
   if (value === null || typeof value === "string") return value;
   throw new TypeError(`branches: unexpected ${column}`);
 }
@@ -282,7 +270,7 @@ export function toTarget(row: Record<string, unknown>): Level["target"] {
   throw new TypeError("nodes: unexpected target kind");
 }
 
-function toLevel(row: Record<string, unknown>): Level {
+export function toLevel(row: Record<string, unknown>): Level {
   const { id, position, title, finish_line, state } = row;
   if (
     typeof id !== "number" ||
