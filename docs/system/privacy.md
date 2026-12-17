@@ -27,6 +27,12 @@ The app holds the most personal data Rob has: faith, marriage, children, health 
 
 `console.log` of request bodies, check-in contents or node titles is not allowed in shipped code. Errors log the method, the route pattern (`routePath(c)` from `hono/route`) and the error name only. Never the full URL, query string, error message or stack. Sign-in, sign-out and the token check log nothing. Workers Logs keeps console output only: invocation logs and traces stay off in `wrangler.jsonc`, because they record URLs, IPs, location and SQL.
 
+## Apple Health and arrivals (B-163)
+
+- Apple Health figures (steps, sleep, exercise and mindful minutes) stay on the iPhone. The Shortcut reads them, compares each with a threshold set in the Shortcut itself, and sends only a yes: a tracker code, a day (today or yesterday) and the source `health`. No number reaches the app or the database.
+- An arrival automation sends only the tracker code and the source `location`. No place name, address or coordinates are sent or stored. The place lives only in the iPhone's automation.
+- Thresholds and places are never in the repo, Linear or the app. Runbook examples are made up.
+
 ## Later
 
-When data sources (Strava, Google Calendar, Apple Health) and the Claude API arrive, this file gains a section per source: what's stored, what's sent to Claude, and for how long. Nothing from an effort area is sent to a model unless Rob brings it to the Sunday review himself.
+When the other data sources (Strava, Google Calendar) and the Claude API arrive, this file gains a section per source: what's stored, what's sent to Claude, and for how long. Nothing from an effort area is sent to a model unless Rob brings it to the Sunday review himself.

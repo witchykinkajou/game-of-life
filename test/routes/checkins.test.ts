@@ -16,6 +16,7 @@ import {
   number,
   post,
   section,
+  startedOn,
   stateOf,
   textOf,
   today,
@@ -32,6 +33,8 @@ afterEach(() => {
 const NOT_COUNTED = "No active node counts it.";
 const UNKNOWN = "No tracker with that code. A tracker's code is its words in lowercase with hyphens, like walked-20-minutes.";
 const BAD_BODY = 'Send JSON like {"tracker": "walked-20-minutes"}.';
+const BAD_DAY = 'Leave out "day" for today, or send "day": "yesterday". No other day can be checked in.';
+const BAD_SOURCE = 'Leave out "source", or send "source": "health" or "location".';
 
 function expectRedirect(res: Response, to: string): void {
   expect(res.status).toBe(303);
@@ -349,6 +352,126 @@ describe("POST /api/checkins", () => {
     await shortcut("Walked on the beach");
     await shortcut("Walked on the beach");
     expect(await number("SELECT count(*) AS n FROM xp_events")).toBe(events);
+  });
+});
+
+describe("POST /api/checkins: day and source, for Health and arrivals automations", () => {
+  function send(fields: Record<string, unknown>): Promise<{ status: number; text: string; type: string | null }> {
+    return api(JSON.stringify(fields));
+  }
+
+  it("one check-in per tracker per day: 201 for yesterday, then 200, stored on yesterday's date", async () => {
+    await startCounting("physical-health", "Step out each day", "Walked 8000 steps");
+    const tracker = trackerSlug("Walked 8000 steps");
+    let res = await send({ tracker, day: "yesterday", source: "health" });
+    expect(res.status).toBe(201);
+    expect(res.type).toContain("text/plain");
+    expect(res.text).toBe("Walked 8000 steps: checked in for yesterday.");
+    res = await send({ tracker, day: "yesterday", source: "health" });
+    expect(res.status).toBe(200);
+    expect(res.text).toBe("Walked 8000 steps: already in for yesterday.");
+    expect(await rows("Walked 8000 steps")).toEqual([{ day: addDays(today(), -1), source: "health" }]);
+  });
+
+  it("takes \"today\" as the same as leaving day out", async () => {
+    await startCounting("physical-health", "Sleep well", "Slept 7 hours");
+    const res = await send({ tracker: trackerSlug("Slept 7 hours"), day: "today" });
+    expect(res.status).toBe(201);
+    expect(res.text).toBe("Slept 7 hours: checked in for today.");
+    expect(await rows("Slept 7 hours")).toEqual([{ day: today(), source: "shortcut" }]);
+  });
+
+  it("checks in yesterday's local Detroit date just after midnight", async () => {
+    await startCounting("physical-health", "Stretch before bed", "Stretched before bed");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // 00:30 on January 5 in Detroit (EST, UTC-5): yesterday is January 4.
+    vi.setSystemTime(new Date("2027-01-05T05:30:00Z"));
+    expect((await send({ tracker: trackerSlug("Stretched before bed"), day: "yesterday" })).status).toBe(201);
+    expect(await rows("Stretched before bed")).toEqual([{ day: "2027-01-04", source: "shortcut" }]);
+  });
+
+  it.each([
+    ["two days ago", addDays(today(), -2)],
+    ["yesterday as a date", addDays(today(), -1)],
+    ["tomorrow", "tomorrow"],
+    ["Yesterday in capitals", "Yesterday"],
+    ["empty", ""],
+    ["a number", -1],
+    ["null", null],
+  ])("400 with a plain message for a day that isn't today or yesterday: %s", async (_name, day) => {
+    await startCounting("physical-health", "Swim on Fridays", "Swam on Friday");
+    const res = await send({ tracker: trackerSlug("Swam on Friday"), day });
+    expect(res.status).toBe(400);
+    expect(res.type).toContain("text/plain");
+    expect(res.text).toBe(BAD_DAY);
+    expect(await rows("Swam on Friday")).toEqual([]);
+  });
+
+  it.each([
+    ["app", "app"],
+    ["unknown", "strava"],
+    ["capitals", "Health"],
+    ["empty", ""],
+    ["a number", 3],
+    ["null", null],
+  ])("400 with a plain message for an unknown source: %s", async (_name, source) => {
+    await startCounting("physical-health", "Row on Mondays", "Rowed on Monday");
+    const res = await send({ tracker: trackerSlug("Rowed on Monday"), source });
+    expect(res.status).toBe(400);
+    expect(res.type).toContain("text/plain");
+    expect(res.text).toBe(BAD_SOURCE);
+    expect(await rows("Rowed on Monday")).toEqual([]);
+  });
+
+  it("checks the day and source before the tracker, so a bad field is a 400 even for an unknown tracker", async () => {
+    expect((await send({ tracker: "no-such-tracker", day: "last-week" })).text).toBe(BAD_DAY);
+    expect((await send({ tracker: "no-such-tracker", source: "gps" })).text).toBe(BAD_SOURCE);
+  });
+
+  it.each(["shortcut", "health", "location"])("stores the source %s", async (source) => {
+    const label = `Went to the gym by ${source}`;
+    await startCounting("physical-health", `Gym visits by ${source}`, label);
+    expect((await send({ tracker: trackerSlug(label), source })).status).toBe(201);
+    expect(await rows(label)).toEqual([{ day: today(), source }]);
+  });
+
+  it("data never earns XP by itself: a check-in for yesterday, from Health or an arrival, writes no XP event", async () => {
+    await startCounting("physical-health", "Visit the climbing wall", "Went climbing");
+    const events = await number("SELECT count(*) AS n FROM xp_events");
+    const total = await xpTotal();
+    await send({ tracker: trackerSlug("Went climbing"), day: "yesterday", source: "health" });
+    await send({ tracker: trackerSlug("Went climbing"), source: "location" });
+    await send({ tracker: trackerSlug("Went climbing"), day: "yesterday", source: "health" });
+    expect(await number("SELECT count(*) AS n FROM xp_events")).toBe(events);
+    expect(await xpTotal()).toBe(total);
+  });
+
+  it("one check-in per tracker per day: today's undo leaves yesterday's check-in from Health", async () => {
+    await startCounting("physical-health", "Meditate daily", "Meditated 10 minutes");
+    await send({ tracker: trackerSlug("Meditated 10 minutes"), day: "yesterday", source: "health" });
+    expectRedirect(await tapIn("Meditated 10 minutes"), "/");
+    expectRedirect(await tapUndo("Meditated 10 minutes"), "/");
+    expect(await rows("Meditated 10 minutes")).toEqual([{ day: addDays(today(), -1), source: "health" }]);
+    const refused = await tapUndo("Meditated 10 minutes");
+    expect(refused.status).toBe(409);
+    expect(await rows("Meditated 10 minutes")).toEqual([{ day: addDays(today(), -1), source: "health" }]);
+  });
+
+  it("moves the node's progress when the node was active yesterday", async () => {
+    const id = await startCounting("physical-health", "Walk every morning", "Walked every morning");
+    await startedOn(id, addDays(today(), -3));
+    expect((await send({ tracker: trackerSlug("Walked every morning"), day: "yesterday", source: "health" })).status).toBe(201);
+    expect(textOf(card((await get("/")).html, "Walk every morning"))).toContain("Walked every morning: 1 of the last 7 days");
+    // Yesterday's check-in doesn't mark today's button as in.
+    expect(textOf(section((await get("/")).html, "Today"))).not.toContain("Walked every morning · In");
+  });
+
+  it("says when no active node counts the tracker, for yesterday too", async () => {
+    const shelved = await startCounting("physical-health", "Hike in the hills", "Hiked in the hills");
+    expectRedirect(await move("shelve", shelved), "/");
+    const res = await send({ tracker: trackerSlug("Hiked in the hills"), day: "yesterday", source: "location" });
+    expect(res.status).toBe(201);
+    expect(res.text).toBe(`Hiked in the hills: checked in for yesterday. ${NOT_COUNTED}`);
   });
 });
 
