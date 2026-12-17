@@ -387,6 +387,14 @@ fieldset.level legend {
   margin: 1.5rem 0 0.25rem;
 }
 
+/* The branch name opens its branch page: the full heading line is the tap target (ui.md principle 5). */
+.branch-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: inherit;
+}
+
 .branch > p {
   margin: 0.25rem 0;
 }

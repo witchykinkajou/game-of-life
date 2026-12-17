@@ -35,7 +35,7 @@ A level's state always shows as its word: Locked, Available, Active, Shelved or 
 - Enter saves: the save button is the form's first submit button.
 - Every page links home: the app has no back button. **Reading (B-153):** the sign-in page is the exception, since nothing else opens while signed out. It has one field, so its one error sits under the field with no summary sentence above it.
 - Numbers use a text field with `inputmode="numeric"`, so the iPhone shows the number pad and the server does the checking.
-- **Reading:** "from an area" means from the area's page, `/areas/<slug>` (opened from Tree on the home screen), which lists its branches and ends with an "Add a branch" button (B-152). "Add a branch" on the home screen opens `/areas`, where each area's name links straight to its add-branch form (B-149; moved off `/` in B-150).
+- **Reading:** "from an area" means from the area's page, `/areas/<slug>` (opened from Tree on the home screen), which lists its branches, each name linking to its branch page, and ends with an "Add a branch" button (B-152). "Add a branch" on the home screen opens `/areas`, where each area's name links straight to its add-branch form (B-149; moved off `/` in B-150).
 
 ## Look
 

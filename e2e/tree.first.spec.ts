@@ -137,7 +137,12 @@ test.describe("with the example branches", () => {
     await expect(page.getByRole("region", { name: "Eat more vegetables" }).locator(".state")).toHaveText(["Available", "Locked"]);
     await expect(page.getByRole("link", { name: "Add a branch" })).toBeVisible();
     await noHorizontalScroll(page);
-    await thumbSized(page, "a.button, a.home-link, a.top-link");
+    await thumbSized(page, "a.button, a.home-link, a.top-link, a.branch-link");
+    // Each branch name opens its branch page (Shortcut codes, Edit and Delete).
+    await page.getByRole("link", { name: "Run a 5K", exact: true }).click();
+    await expect(page).toHaveURL(/\/branches\/\d+$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Run a 5K" })).toBeVisible();
+    await page.goto("/areas/physical-health");
     await reportShots(page, testInfo, "B-152-area-full");
   });
 

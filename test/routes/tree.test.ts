@@ -28,7 +28,7 @@ function group(html: string, heading: string): string {
 
 // The markup of one branch's <section> on an area page, found by its name.
 function branchSection(html: string, name: string): string {
-  const start = html.indexOf(`>${name}</h2>`);
+  const start = html.indexOf(`>${name}</a></h2>`);
   if (start === -1) throw new Error(`no branch ${name}`);
   return html.slice(start, html.indexOf("</section>", start));
 }
@@ -113,8 +113,8 @@ describe("GET /areas/:slug for a full-game area", () => {
   it("lists the area's branches in the order they were added, and no other area's", async () => {
     const { status, html } = await get("/areas/physical-health");
     expect(status).toBe(200);
-    expect(html.indexOf(">Run a 5K</h2>")).toBeGreaterThan(-1);
-    expect(html.indexOf(">Run a 5K</h2>")).toBeLessThan(html.indexOf(">Stretch</h2>"));
+    expect(html.indexOf(">Run a 5K</a></h2>")).toBeGreaterThan(-1);
+    expect(html.indexOf(">Run a 5K</a></h2>")).toBeLessThan(html.indexOf(">Stretch</a></h2>"));
     expect(html).not.toContain("Tidy the garage");
     expect(html).not.toContain("No branches yet.");
   });
@@ -176,7 +176,7 @@ describe("effort areas are never scored: an area page in an effort or undecided 
     it(`shows ${slug}'s levels with no XP, score, percent or bar, even with XP stored`, async () => {
       const { status, html } = await get(`/areas/${slug}`);
       expect(status).toBe(200);
-      expect(html).toContain(`>${name}</h2>`);
+      expect(html).toContain(`>${name}</a></h2>`);
       expect(levelCards(html)).toHaveLength(2);
       expect(html).not.toMatch(/\+\d+/);
       expectUnscored(html);
@@ -199,9 +199,14 @@ describe("area pages and long names", () => {
     }
   });
 
+  it("links each branch name to its branch page", async () => {
+    const { html } = await get("/areas/physical-health");
+    expect(html).toMatch(/<h2 id="branch-(\d+)"><a class="branch-link" href="\/branches\/\1">Run a 5K<\/a><\/h2>/);
+  });
+
   it("shows a long branch name and level title whole", async () => {
     const { html } = await get("/areas/money");
-    expect(html).toContain(`>${long}</h2>`);
+    expect(html).toContain(`>${long}</a></h2>`);
     expect(html).toContain(`<h3>${long}</h3>`);
   });
 

@@ -11,7 +11,12 @@ function BranchSection({ branch, scored }: { branch: AreaBranch; scored: boolean
   const headingId = `branch-${String(branch.id)}`;
   return (
     <section class="branch" aria-labelledby={headingId}>
-      <h2 id={headingId}>{branch.name}</h2>
+      {/* The branch name opens its branch page: Shortcut codes, and Edit or Delete once they exist. */}
+      <h2 id={headingId}>
+        <a class="branch-link" href={`/branches/${String(branch.id)}`}>
+          {branch.name}
+        </a>
+      </h2>
       {branch.goal === null ? null : <p>Goal: {branch.goal}</p>}
       {branch.reward === null ? null : <p>Reward: {branch.reward}</p>}
       {branch.deadline === null ? null : <p>Deadline: {formatDay(branch.deadline)}</p>}

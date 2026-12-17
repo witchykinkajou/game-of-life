@@ -92,7 +92,7 @@ Recorded here as each issue adds them.
 | `POST /api/checkins` | the Shortcut endpoint. Takes JSON `{"tracker": "<code>"}` (the tracker's slug; capitals and spaces are folded to it), source `shortcut`, and replies in one plain-text sentence: 201 new, 200 already in, 404 unknown tracker, 400 bad body. Says when no active node counts the tracker. Never creates a tracker. Needs `Authorization: Bearer <SHORTCUT_TOKEN>`; without it, 401 with `WWW-Authenticate: Bearer` and one sentence. A session cookie alone is refused | `src/routes/checkins.tsx` |
 | `POST /nodes/:id/start`, `/shelve`, `/finish` | a move decided by `src/game/nodes.ts`: 303 to `/` (finish, and a second tap on Finish: `/?finished=<id>`). A refusal renders the home screen with its message, 409 | `src/routes/nodes.tsx` |
 | `GET /tree` | the twelve areas grouped by mode: each one's branch count and active levels, or "No branches yet. Add one." | `src/routes/tree.tsx` |
-| `GET /areas/:slug` | one area: its mode in words, its branches with their levels and states (XP only in a full-game area), and Add a branch | `src/routes/tree.tsx` |
+| `GET /areas/:slug` | one area: its mode in words, its branches, each name linking to `/branches/:id`, with their levels and states (XP only in a full-game area), and Add a branch | `src/routes/tree.tsx` |
 | `GET /areas/:slug/branches/new` | the add-branch form | `src/routes/branches.tsx` |
 | `POST /areas/:slug/branches` | saves a branch (303 to its page), or shows the form again: one more row (`intent=add-level`) or the mistakes (422) | `src/routes/branches.tsx` |
 | `GET /branches/:id` | one branch, its levels and their states | `src/routes/branches.tsx` |
