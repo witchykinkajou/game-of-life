@@ -96,7 +96,7 @@ At `Cloudflare token:` paste the token from Passwords and press Enter. Nothing s
 
    Merge the PR on GitHub now, before step 2. Then run `git fetch && git switch --detach origin/main`. Check it: `grep database_id wrangler.jsonc` shows the new id, not zeros. Every session starts from origin/main, so an id that isn't merged is lost.
 2. `cf pnpm exec wrangler d1 migrations apply DB --remote`. It lists the migrations and asks to continue: press Enter. Each one ends marked done.
-3. Choose the passphrase: four or more random words, used nowhere else (sign-in has no rate limit yet). Save it in Passwords first. Then `cf pnpm exec wrangler secret put APP_PASSPHRASE`. It says there's no Worker called "game-of-life" and asks to create one: press Enter. Type the passphrase at the prompt. Nothing shows as you type.
+3. Choose the passphrase: four or more random words, used nowhere else (sign-in allows only 5 tries a minute, but a strong passphrase is the real lock). Save it in Passwords first. Then `cf pnpm exec wrangler secret put APP_PASSPHRASE`. It says there's no Worker called "game-of-life" and asks to create one: press Enter. Type the passphrase at the prompt. Nothing shows as you type.
 4. `openssl rand -hex 32`. Copy the line it prints: that's the Shortcut token. Save it in Passwords. Then `cf pnpm exec wrangler secret put SHORTCUT_TOKEN` and paste it.
 5. `openssl rand -hex 32 | cf pnpm exec wrangler secret put SESSION_SECRET`. You never need this value.
 6. `cf pnpm cf:deploy`. If it asks "Would you like to register a workers.dev subdomain now?", press y. Type a word that isn't your name (it's part of the public address), press Enter, then press Enter again to confirm. It ends by printing `https://game-of-life.<subdomain>.workers.dev`. Save that address in Passwords. Never put it in the repo.
@@ -116,6 +116,7 @@ Migrations always go first. `No migrations to apply!` is fine. Secrets carry ove
 ### If something's wrong
 
 - "Sign-in isn't set up yet: a secret is missing. runbook.md says how to set them.": `cf pnpm exec wrangler secret list` shows which secrets exist. Put the missing one (step 3, 4 or 5).
+- "Too many tries. Wait a minute, then try again.": 5 sign-ins from your address in the last minute. Wait a minute and type the passphrase once more. The limit resets by itself; there's nothing to clear.
 - To sign out every device (a lost phone): repeat step 5, then sign in again on each device you still have. Replace the Shortcut token too (step 4), then update every Shortcut.
 - To replace the Shortcut token: repeat step 4, then update every Shortcut.
 

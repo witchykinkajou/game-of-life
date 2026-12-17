@@ -11,6 +11,7 @@ import type { AppEnv } from "./refuse";
 const NOT_SET_UP = "Sign-in isn't set up yet: a secret is missing. runbook.md says how to set them.";
 const NO_TOKEN = "This Shortcut's token is missing or wrong: it needs a header named Authorization with the value Bearer, a space, and the token.";
 const WRONG_PASSPHRASE = "That passphrase isn't right.";
+const TOO_MANY = "Too many tries. Wait a minute, then try again.";
 
 /** The scheme in any case (RFC 9110), one or more spaces, then the token. */
 const BEARER = /^Bearer +(\S+)$/i;
@@ -55,6 +56,12 @@ auth.get("/sign-in", (c) => c.html(<SignInPage error={null} />));
 auth.post("/sign-in", async (c) => {
   const secrets = readSecrets(c.env);
   if (secrets === null) return notSetUp(c);
+  // Counted before the passphrase is read, so a wrong guess and a right one
+  // cost the same. The IP is only the counter's key: never stored or logged.
+  const ip = c.req.header("cf-connecting-ip") ?? "unknown";
+  if (!(await c.env.SIGN_IN_LIMIT.limit({ key: `sign-in:${ip}` })).success) {
+    return c.html(<SignInPage error={TOO_MANY} />, 429, { "retry-after": "60" });
+  }
   const given = (await c.req.parseBody())["passphrase"];
   if (typeof given !== "string" || !(await sameSecret(given, secrets.passphrase))) {
     return c.html(<SignInPage error={WRONG_PASSPHRASE} />, 401);

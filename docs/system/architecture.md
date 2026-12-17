@@ -55,6 +55,7 @@ Rules:
 | Name | Kind | Purpose | Set by |
 |---|---|---|---|
 | `DB` | D1 binding | the database | `wrangler.jsonc`, local in dev and tests |
+| `SIGN_IN_LIMIT` | Workers Rate Limiting binding | 5 `POST /sign-in` tries a minute per IP (`cf-connecting-ip`), checked before the passphrase; 429 past it | `wrangler.jsonc` `ratelimits`, namespace `1541`; local in dev and tests |
 | `TEST_MIGRATIONS` | test-only binding | the migration list for `applyD1Migrations` | `vitest.config.ts`, tests only |
 | `APP_PASSPHRASE` | secret | the passphrase `POST /sign-in` checks | `.dev.vars` locally, `wrangler secret put` deployed |
 | `SHORTCUT_TOKEN` | secret | the Bearer token `/api/*` checks | same |

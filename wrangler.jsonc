@@ -23,6 +23,17 @@
   "secrets": {
     "required": ["APP_PASSPHRASE", "SHORTCUT_TOKEN", "SESSION_SECRET"]
   },
+  // Brute-force guard on POST /sign-in (privacy.md § Access): 5 tries a minute
+  // for each IP address, counted separately in each Cloudflare location. A
+  // Worker binding, not a WAF rule: workers.dev has no zone to hang a rule on.
+  // namespace_id is any positive integer unique on the account.
+  "ratelimits": [
+    {
+      "name": "SIGN_IN_LIMIT",
+      "namespace_id": "1541",
+      "simple": { "limit": 5, "period": 60 }
+    }
+  ],
   // A privacy limit, not a feature (privacy.md § Logs). Without this block a
   // deployed Worker logs every request: URL, headers, IP. Keep console output
   // only (the onError line), no invocation logs, no traces.

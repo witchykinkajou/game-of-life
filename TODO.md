@@ -4,7 +4,6 @@ Things the night shift noticed but didn't fix, for Rob. Newest first, under a da
 
 ## 2026-12-10
 
-- `/sign-in` has no rate limit (B-153 left it out of scope). Anyone who finds the address can guess passphrases as fast as they like, so the passphrase is four or more random words (runbook.md § Deploy). A Cloudflare rate-limiting rule on `POST /sign-in` (a dashboard setting on your account, so a `Do` issue) or a Workers Rate Limiting binding (a `Build` issue) would close it.
 - Finish has no confirm step (B-150 named none). A mis-tapped Finish is permanent: the node stays done, its XP event can't be removed (invariant 2), and the next level is unlocked. Shelve sits beside it, outlined, 0.75rem away. If you want a confirm, or a same-day undo that never removes XP, it needs an issue (ui.md's no-confirm rule covers check-ins, not Finish).
 - After the merge, fold the B-149 branch page onto B-152's `src/views/LevelCard.tsx`: `BranchPage.tsx` still has its own copy of the state words and shows the target unlabelled ("Walked 20 minutes: 3 of the last 7 days"), which can read as effort already counted (game-rules.md, Reading). `HomePage.tsx` can use `src/views/modes.ts` for its groups. The `mode === "full"` checks in `BranchPage.tsx`, `BranchForm.tsx`, `routes/branch-form.ts` and `game/xp.ts` can call `isScored` from `src/game/areas.ts`. All left alone tonight to keep the merge with B-150 clean.
 
